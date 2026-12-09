@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRH / SRHT vs. NMP 缺陷載子交互作用互動模擬平台</title>
+  <!-- Tailwind CSS for clean, responsive scientific UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --card-bg: #ffffff;
+      --border-crisp: #e2e8f0;
+      --srh-blue: #2563eb;
+      --nmp-red: #dc2626;
+      --nmp-orange: #ea580c;
+      --active-green: #059669;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom scientific range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      transition: background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].slider-nmp::-webkit-slider-thumb {
+      background: #dc2626;
+    }
+    input[type="range"].slider-emerald::-webkit-slider-thumb {
+      background: #059669;
+    }
+    input[type="range"].slider-slate::-webkit-slider-thumb {
+      background: #475569;
+    }
+    .math-var {
+      font-family: 'Times New Roman', Georgia, serif;
+      font-style: italic;
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom subtle scrollbar for sidebar & main area */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-[#f4f7fb] text-slate-900 lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row">
+
+  <!-- ======================================================================= -->
+  <!-- LEFT SIDEBAR: Fixed Parameter Control Panel (330px-340px on Desktop)    -->
+  <!-- ======================================================================= -->
+  <aside class="w-full lg:w-[330px] xl:w-[340px] lg:h-screen bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 z-20 shadow-sm">
+    <!-- Compact Sidebar Header -->
+    <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-600 text-white font-bold text-xs shadow-sm shrink-0">Φ</span>
+          <div class="truncate">
+            <h1 class="text-sm font-bold text-slate-900 truncate">SRH / SRHT vs. NMP</h1>
+            <p class="text-[11px] text-slate-500 truncate">缺陷載子交互作用模擬平台</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-play-pause" title="暫停/繼續隨機模擬" class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+            <span id="play-icon">⏸</span>
+            <span id="play-text" class="sr-only">暫停隨機模擬</span>
+          </button>
+          <button id="btn-reset" title="重設預設值" class="inline-flex items-center justify-center px-2 h-7 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 shadow-sm transition cursor-pointer">
+            ↺ 重設
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Parameter Controls -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3.5">
+
+      <!-- Group 1: Bias & Temperature -->
+      <div class="rounded-xl border border-blue-100 bg-blue-50/30 p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800">偏壓與溫度控制</span>
+          <span id="badge-regime" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            累積區
+          </span>
+        </div>
+
+        <!-- Vg Slider -->
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-vg" class="text-xs font-semibold text-slate-700">閘極偏壓 <span class="math-var">V</span><sub>g</sub></label>
+            <span id="readout-vg" class="text-xs font-bold text-blue-700 tabular-nums">+0.30 V</span>
+          </div>
+          <input id="slider-vg" type="range" min="-5.0" max="5.0" step="0.05" value="0.30" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>-5.0 V</span><span>0.0 V</span><span>+5.0 V</span>
+          </div>
+          <!-- Quick Vg Presets -->
+          <div class="grid grid-cols-4 gap-1 mt-2">
+            <button data-vg="-3.5" class="preset-vg py-1 px-1 rounded text-[10px] font-semibold bg-white hover:bg-red-50 text-red-700 border border-slate-200 transition cursor-pointer">強反轉</button>
+            <button data-vg="-0.5" class="preset-vg py-1 px-1 rounded text-[10px] font-semibold bg-white hover:bg-amber-50 text-amber-700 border border-slate-200 transition cursor-pointer">弱反轉</button>
+            <button data-vg="0.0" class="preset-vg py-1 px-1 rounded text-[10px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer">平帶</button>
+            <button data-vg="3.5" class="preset-vg py-1 px-1 rounded text-[10px] font-semibold bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 transition cursor-pointer">累積</button>
+          </div>
+        </div>
+
+        <!-- Temperature T (3-Stage Selector: Frozen / Room Low-Prob / High-Temp Activated) -->
+        <div class="pt-2 border-t border-blue-100/80 space-y-1.5">
+          <div class="flex justify-between items-baseline">
+            <label class="text-xs font-semibold text-slate-700">溫度三階 <span class="math-var">T</span></label>
+            <span id="readout-temp" class="text-xs font-bold text-slate-800 tabular-nums">300 K (室溫低機率)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-temp="100" class="preset-temp py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-cyan-50 hover:text-cyan-900 transition cursor-pointer flex flex-col items-center leading-tight">
+              <span>❄️ 低溫凍結</span>
+              <span class="text-[9px] opacity-75 mt-0.5">100 K</span>
+            </button>
+            <button data-temp="300" class="preset-temp py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-blue-600 text-white border border-blue-600 shadow-sm transition cursor-pointer flex flex-col items-center leading-tight">
+              <span>🌡️ 室溫低機率</span>
+              <span class="text-[9px] opacity-90 mt-0.5">300 K</span>
+            </button>
+            <button data-temp="600" class="preset-temp py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-orange-50 hover:text-orange-800 transition cursor-pointer flex flex-col items-center leading-tight">
+              <span>🔥 高溫活化</span>
+              <span class="text-[9px] opacity-75 mt-0.5">600 K</span>
+            </button>
+          </div>
+          <p id="temp-stage-desc" class="text-[10px] text-slate-500 leading-snug">
+            低位壘 (≤0.50 eV) 具低機率躍遷；態間高位壘通道不發生
+          </p>
+        </div>
+      </div>
+
+      <!-- Group 2: Trap Spatial & Energy Position -->
+      <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">缺陷空間與能階位置</div>
+
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-xt" class="text-xs font-semibold text-slate-700">氧化層深度 <span class="math-var">x</span><sub>T</sub></label>
+            <span id="readout-xt" class="text-xs font-bold text-slate-800 tabular-nums">0.60 nm</span>
+          </div>
+          <input id="slider-xt" type="range" class="slider-slate" min="0.0" max="3.0" step="0.05" value="0.60" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>0.0 (純介面)</span><span>1.5</span><span>3.0 nm</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-et0" class="text-xs font-semibold text-slate-700">平帶能階 <span class="math-var">E</span><sub>T0</sub> − <span class="math-var">E</span><sub>c</sub></label>
+            <span id="readout-et0" class="text-xs font-bold text-slate-800 tabular-nums">+0.10 eV</span>
+          </div>
+          <input id="slider-et0" type="range" class="slider-slate" min="-0.90" max="0.50" step="0.05" value="0.10" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>-0.90</span><span>0.0 (Ec)</span><span>+0.50 eV</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group 3: SRH / SRHT Parameters -->
+      <div class="rounded-xl border border-blue-200/70 bg-blue-50/25 p-3 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-blue-800">SRH / SRHT 彈性穿隧參數</div>
+
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-sigma" class="text-xs font-semibold text-blue-950">捕獲截面 <span class="math-var">σ</span><sub>n</sub></label>
+            <span id="readout-sigma" class="text-xs font-bold text-blue-700 tabular-nums">1.0×10⁻¹⁵ cm²</span>
+          </div>
+          <input id="slider-sigma" type="range" min="-18" max="-13" step="0.1" value="-15" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>10⁻¹⁸</span><span>cm²</span><span>10⁻¹³</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-x0" class="text-xs font-semibold text-blue-950">穿隧衰減長度 <span class="math-var">x</span><sub>0</sub></label>
+            <span id="readout-x0" class="text-xs font-bold text-blue-700 tabular-nums">0.15 nm</span>
+          </div>
+          <input id="slider-x0" type="range" min="0.10" max="0.50" step="0.02" value="0.15" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>0.10 nm</span><span>exp(−x_T/x_0)</span><span>0.50 nm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group 4: NMP Phonon Coupling Parameters -->
+      <div class="rounded-xl border border-red-200/70 bg-red-50/25 p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-red-800">NMP 聲子耦合參數</span>
+          <span id="badge-coupling" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">中等耦合</span>
+        </div>
+
+        <!-- 2-State vs 4-State NMP Model Toggle (Default: 2-State) -->
+        <div class="grid grid-cols-2 gap-1 bg-red-100/60 p-0.5 rounded-lg border border-red-200/70">
+          <button data-nmp="2state" class="nmp-model-btn py-1 rounded-md text-[10px] font-semibold bg-white text-red-700 shadow-sm transition cursor-pointer">2-State (單勢井)</button>
+          <button data-nmp="4state" class="nmp-model-btn py-1 rounded-md text-[10px] font-semibold text-red-900/70 hover:text-red-900 transition cursor-pointer">4-State (雙穩亞穩態)</button>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-dq" class="text-xs font-semibold text-red-950">構型座標距離 <span class="math-var">ΔQ</span></label>
+            <span id="readout-dq" class="text-xs font-bold text-red-700 tabular-nums">0.90 √u·Å</span>
+          </div>
+          <input id="slider-dq" type="range" class="slider-nmp" min="0.15" max="1.58" step="0.02" value="0.90" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>0.15 (弱耦合)</span><span>Q₂ − Q₁</span><span>1.58 (強耦合)</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-erel" class="text-xs font-semibold text-red-950">晶格鬆弛能 <span class="math-var">E</span><sub>rel</sub></label>
+            <span id="readout-erel" class="text-xs font-bold text-red-700 tabular-nums">0.81 eV (S=16)</span>
+          </div>
+          <input id="slider-erel" type="range" class="slider-nmp" min="0.02" max="2.50" step="0.02" value="0.81" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>0.02 eV</span><span>E_rel = c₁·ΔQ²</span><span>2.50 eV</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label for="slider-r" class="text-xs font-semibold text-red-950">拋物線曲率比 <span class="math-var">R</span> = ω₂/ω₁</label>
+            <span id="readout-r" class="text-xs font-bold text-red-700 tabular-nums">1.00</span>
+          </div>
+          <input id="slider-r" type="range" class="slider-nmp" min="0.60" max="1.40" step="0.05" value="1.00" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>0.60</span><span>1.00 (對稱)</span><span>1.40</span>
+          </div>
+        </div>
+
+        <!-- 4-State Metastable Parameters Sub-panel (hidden by default in 2-State) -->
+        <div id="four-state-controls" style="display: none;" class="pt-2.5 border-t border-red-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold text-red-900">四態亞穩態與結構變形參數</span>
+          </div>
+          <!-- Switching vs Fixed Trap Presets -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-trap="switching" class="preset-trap py-1 px-1.5 rounded text-[10px] font-semibold bg-white hover:bg-red-50 text-red-800 border border-red-200 transition cursor-pointer">⚡ Switching Trap</button>
+            <button data-trap="fixed" class="preset-trap py-1 px-1.5 rounded text-[10px] font-semibold bg-white hover:bg-red-50 text-red-800 border border-red-200 transition cursor-pointer">🔒 Fixed Trap</button>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label for="slider-et1p" class="text-[11px] font-semibold text-red-950">亞穩態 1' 能量 <span class="math-var">ε</span><sub>T1'</sub></label>
+              <span id="readout-et1p" class="text-[11px] font-bold text-red-700 tabular-nums">0.30 eV</span>
+            </div>
+            <input id="slider-et1p" type="range" class="slider-nmp" min="0.05" max="0.80" step="0.05" value="0.30" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label for="slider-et2p" class="text-[11px] font-semibold text-red-950">亞穩態 2' 能量 <span class="math-var">ε</span><sub>T2'</sub></label>
+              <span id="readout-et2p" class="text-[11px] font-bold text-red-700 tabular-nums">0.30 eV</span>
+            </div>
+            <input id="slider-et2p" type="range" class="slider-nmp" min="0.05" max="0.80" step="0.05" value="0.30" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label for="slider-e11p" class="text-[11px] font-semibold text-red-950">變形位壘 <span class="math-var">ε</span><sub>11'</sub> (1→1')</label>
+              <span id="readout-e11p" class="text-[11px] font-bold text-red-700 tabular-nums">0.65 eV</span>
+            </div>
+            <input id="slider-e11p" type="range" class="slider-nmp" min="0.20" max="1.50" step="0.05" value="0.65" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label for="slider-e22p" class="text-[11px] font-semibold text-red-950">變形位壘 <span class="math-var">ε</span><sub>22'</sub> (2→2')</label>
+              <span id="readout-e22p" class="text-[11px] font-bold text-red-700 tabular-nums">0.70 eV</span>
+            </div>
+            <input id="slider-e22p" type="range" class="slider-nmp" min="0.20" max="1.50" step="0.05" value="0.70" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Group 5: Live Physics Readout Summary -->
+      <div class="rounded-xl border border-slate-200 bg-slate-900 text-slate-100 p-3 space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-300 border-b border-slate-700 pb-1.5">
+          <span>即時物理讀數</span>
+          <span class="text-emerald-400 tabular-nums">f_occ = <strong id="side-pocc">—</strong></span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+          <div class="bg-slate-800 rounded p-1.5">
+            <div class="text-slate-400">表面電位 ψs</div>
+            <div id="val-psis" class="font-bold text-blue-300 tabular-nums">+0.09 V</div>
+          </div>
+          <div class="bg-slate-800 rounded p-1.5">
+            <div class="text-slate-400">氧化層場 Fox</div>
+            <div id="val-fox" class="font-bold text-slate-200 tabular-nums">+0.07 V/nm</div>
+          </div>
+          <div class="bg-slate-800 rounded p-1.5">
+            <div class="text-slate-400">ET − Ec(0)</div>
+            <div id="val-etrel" class="font-bold text-amber-300 tabular-nums">+0.06 eV</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+          <div class="bg-slate-800/80 rounded p-1.5 border border-blue-500/30">
+            <div class="text-blue-300 font-semibold">SRHT 時間常數</div>
+            <div class="text-slate-300 tabular-nums">τc: <strong id="side-srh-tc">—</strong></div>
+            <div class="text-slate-300 tabular-nums">τe: <strong id="side-srh-te">—</strong></div>
+          </div>
+          <div class="bg-slate-800/80 rounded p-1.5 border border-red-500/30">
+            <div class="text-red-300 font-semibold">NMP 時間常數</div>
+            <div class="text-slate-300 tabular-nums">τc: <strong id="side-nmp-tc">—</strong></div>
+            <div class="text-slate-300 tabular-nums">τe: <strong id="side-nmp-te">—</strong></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ======================================================================= -->
+  <!-- RIGHT MAIN AREA: Synchronized 2x2 Visualization Dashboard               -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 lg:h-screen overflow-y-auto custom-scroll p-4 sm:p-5">
+    <div class="max-w-[1400px] mx-auto grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+      <!-- Panel A (Top-Left, 7 cols): MOS Band Diagram & Trap Interaction -->
+      <section class="xl:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-blue-600 text-white text-xs font-bold">A</span>
+              <h2 class="text-base font-bold text-slate-900">即時 MOS 能帶彎曲與電子-缺陷交互作用</h2>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">觀察 <span class="math-var">V</span><sub>g</sub> 改變能帶彎曲時，SRH/SRHT (捕獲截面) 與 NMP (聲子耦合) 之載子捕獲/釋放行為</p>
+          </div>
+          <!-- Mode Switcher -->
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200 self-start">
+            <button data-mode="split" class="panel-a-mode px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm transition cursor-pointer">並排對比</button>
+            <button data-mode="srh" class="panel-a-mode px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">SRH / SRHT</button>
+            <button data-mode="nmp" class="panel-a-mode px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">NMP 聲子耦合</button>
+          </div>
+        </div>
+
+        <!-- Band Diagram Canvas -->
+        <div class="canvas-container rounded-xl border border-slate-200 bg-slate-50/40 flex-1" style="min-height: 310px; height: 340px;">
+          <canvas id="canvas-band"></canvas>
+        </div>
+
+        <!-- Live State & Kinetics Comparison Strip + Mini RTN Timeline -->
+        <div class="mt-3.5 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- SRH Status Card -->
+          <div class="rounded-xl border border-blue-200/80 bg-blue-50/40 p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-blue-900">SRH / SRHT (剛性晶格)</span>
+              <span id="badge-srh-state" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-600 text-white">空態 (Empty)</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-700 mb-2">
+              <div><span class="text-slate-500">捕獲 <span class="math-var">τ</span><sub>c</sub>:</span><br /><strong id="stat-srh-tc" class="text-blue-800 tabular-nums">—</strong></div>
+              <div><span class="text-slate-500">釋放 <span class="math-var">τ</span><sub>e</sub>:</span><br /><strong id="stat-srh-te" class="text-blue-800 tabular-nums">—</strong></div>
+              <div><span class="text-slate-500">平衡佔據 <span class="math-var">P</span><sub>occ</sub>:</span><br /><strong id="stat-srh-pocc" class="text-emerald-700 tabular-nums">—</strong></div>
+            </div>
+            <div class="h-7 rounded-md bg-white border border-blue-100 overflow-hidden relative">
+              <canvas id="canvas-rtn-srh"></canvas>
+            </div>
+          </div>
+
+          <!-- NMP Status Card -->
+          <div class="rounded-xl border border-red-200/80 bg-red-50/40 p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-red-900">NMP (多聲子晶格鬆弛)</span>
+              <span id="badge-nmp-state" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-500 text-white">空態 (Empty)</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-700 mb-2">
+              <div><span class="text-slate-500">捕獲 <span class="math-var">τ</span><sub>c</sub>:</span><br /><strong id="stat-nmp-tc" class="text-red-800 tabular-nums">—</strong></div>
+              <div><span class="text-slate-500">釋放 <span class="math-var">τ</span><sub>e</sub>:</span><br /><strong id="stat-nmp-te" class="text-red-800 tabular-nums">—</strong></div>
+              <div><span class="text-slate-500">平衡佔據 <span class="math-var">P</span><sub>occ</sub>:</span><br /><strong id="stat-nmp-pocc" class="text-emerald-700 tabular-nums">—</strong></div>
+            </div>
+            <div class="h-7 rounded-md bg-white border border-red-100 overflow-hidden relative">
+              <canvas id="canvas-rtn-nmp"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Balance Insight -->
+        <div class="mt-2.5 text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5 flex items-center justify-between flex-wrap gap-2">
+          <span>
+            💡 <strong>熱力學細緻平衡 (Detailed Balance)：</strong>SRHT 與 NMP 擁有完全相同的平衡佔據機率 <span class="math-var">P</span><sub>occ</sub>，但 NMP 因額外聲子位壘 (<span class="math-var">ε</span><sub>12</sub>, <span class="math-var">ε</span><sub>21</sub>) 使動力學時間常數 <span class="math-var">τ</span><sub>c</sub>, <span class="math-var">τ</span><sub>e</sub> 慢上數個數量級！
+          </span>
+          <span class="font-semibold text-red-700 tabular-nums">
+            減緩倍率 exp(<span class="math-var">ε</span><sub>12</sub>/<span class="math-var">k</span><sub>B</sub><span class="math-var">T</span>) = <span id="stat-slowdown">—</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Panel B (Top-Right, 5 cols): NMP Configuration Coordinate Diagram + Line Shape Function -->
+      <section class="xl:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+        <div class="mb-3 flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-red-600 text-white text-xs font-bold">B</span>
+              <h2 id="panel-b-title" class="text-base font-bold text-slate-900">NMP 構型座標圖 (CCD) 與線形函數 <span class="math-var">f</span><sub>LSF</sub>(<span class="math-var">E</span>)</h2>
+            </div>
+            <p id="panel-b-subtitle" class="text-xs text-slate-500 mt-0.5">共享垂直能量軸 <span class="math-var">E</span> − <span class="math-var">E</span><sub>c</sub>(0)，直觀呈現拋物線勢能面交點位壘與切換能階 <span class="math-var">E</span><sub>sw1</sub> / <span class="math-var">E</span><sub>sw2</sub></p>
+          </div>
+          <span id="badge-trap-type" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 shrink-0">Switching Trap</span>
+        </div>
+
+        <!-- 2-State Coupled CCD + LSF Canvases (visible by default) -->
+        <div id="panel-b-2state" class="grid grid-cols-12 gap-1.5 flex-1" style="min-height: 330px; height: 360px;">
+          <div class="col-span-7 canvas-container rounded-xl border border-slate-200 bg-white">
+            <canvas id="canvas-ccd"></canvas>
+          </div>
+          <div class="col-span-5 canvas-container rounded-xl border border-slate-200 bg-white">
+            <canvas id="canvas-lsf"></canvas>
+          </div>
+        </div>
+
+        <!-- 4-State Full-Width Double-Well CCD Canvas (hidden by default) -->
+        <div id="panel-b-4state" class="hidden canvas-container rounded-xl border border-slate-200 bg-white flex-1" style="min-height: 330px; height: 360px;">
+          <canvas id="canvas-ccd4"></canvas>
+        </div>
+
+        <!-- 2-State Barrier Readouts (visible by default) -->
+        <div id="readouts-2state" class="mt-3 grid grid-cols-4 gap-2 text-center">
+          <div class="rounded-lg bg-orange-50 border border-orange-200/70 py-1.5 px-2">
+            <div class="text-[10px] text-orange-800 font-medium">捕獲位壘 <span class="math-var">ε</span><sub>12</sub></div>
+            <div id="val-eps12" class="text-xs font-bold text-orange-700 tabular-nums">— eV</div>
+          </div>
+          <div class="rounded-lg bg-red-50 border border-red-200/70 py-1.5 px-2">
+            <div class="text-[10px] text-red-800 font-medium">釋放位壘 <span class="math-var">ε</span><sub>21</sub></div>
+            <div id="val-eps21" class="text-xs font-bold text-red-700 tabular-nums">— eV</div>
+          </div>
+          <div class="rounded-lg bg-slate-50 border border-slate-200 py-1.5 px-2">
+            <div class="text-[10px] text-slate-600 font-medium">△ <span class="math-var">E</span><sub>sw1</sub></div>
+            <div id="val-esw1" class="text-xs font-bold text-slate-800 tabular-nums">— eV</div>
+          </div>
+          <div class="rounded-lg bg-slate-50 border border-slate-200 py-1.5 px-2">
+            <div class="text-[10px] text-slate-600 font-medium">▽ <span class="math-var">E</span><sub>sw2</sub></div>
+            <div id="val-esw2" class="text-xs font-bold text-slate-800 tabular-nums">— eV</div>
+          </div>
+        </div>
+
+        <!-- 4-State Trap Levels & Dominant Path Readouts (hidden by default) -->
+        <div id="readouts-4state" class="hidden mt-3 grid-cols-4 gap-2 text-center">
+          <div class="rounded-lg bg-orange-50 border border-orange-200/70 py-1.5 px-1.5">
+            <div class="text-[10px] text-orange-800 font-medium">捕獲位壘 <span class="math-var">ε</span><sub>1→2'</sub></div>
+            <div id="val-b12p" class="text-xs font-bold text-orange-700 tabular-nums">— eV</div>
+            <div class="text-[9px] text-orange-700/75 tabular-nums">Et'' <span id="val-etpp">—</span></div>
+          </div>
+          <div class="rounded-lg bg-red-50 border border-red-200/70 py-1.5 px-1.5">
+            <div class="text-[10px] text-red-800 font-medium"><span class="math-var">E</span><sub>T</sub> (1↔2)</div>
+            <div id="val-et4" class="text-xs font-bold text-red-700 tabular-nums">— eV</div>
+            <div class="text-[9px] text-red-700/75 tabular-nums">ΔQ <span id="val-dq4">—</span></div>
+          </div>
+          <div class="rounded-lg bg-purple-50 border border-purple-200/70 py-1.5 px-1.5">
+            <div class="text-[10px] text-purple-800 font-medium">釋放位壘 <span class="math-var">ε</span><sub>2→1'</sub></div>
+            <div id="val-b21p" class="text-xs font-bold text-purple-700 tabular-nums">— eV</div>
+            <div class="text-[9px] text-purple-700/75 tabular-nums">Et' <span id="val-etp">—</span></div>
+          </div>
+          <div class="rounded-lg bg-slate-50 border border-slate-200 py-1.5 px-1.5">
+            <div class="text-[10px] text-slate-600 font-medium">主導釋放路徑</div>
+            <div id="val-emit-path" class="text-[11px] font-bold text-slate-800 mt-0.5">2→1'→1</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Physical Insight Callout -->
+        <div id="nmp-insight" class="mt-2.5 text-xs text-slate-700 bg-amber-50/70 border border-amber-200/80 rounded-xl px-3 py-2 leading-relaxed">
+          載入物理狀態分析中...
+        </div>
+      </section>
+
+      <!-- Panel C (Bottom-Left, 6 cols): Kinetics Curves -->
+      <section class="xl:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-600 text-white text-xs font-bold">C</span>
+              <h2 class="text-base font-bold text-slate-900">捕獲 / 釋放時間常數動力學曲線 (<span class="math-var">τ</span><sub>c</sub>, <span class="math-var">τ</span><sub>e</sub>)</h2>
+            </div>
+            <p id="panel-c-subtitle" class="text-xs text-slate-500 mt-0.5">點擊或拖曳圖表可直接掃描閘極偏壓 <span class="math-var">V</span><sub>g</sub>；虛線為 SRHT，實線為 NMP</p>
+          </div>
+          <!-- Tabs -->
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200 self-start">
+            <button data-tab="vg" class="panel-c-tab px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-emerald-700 shadow-sm transition cursor-pointer">偏壓相依 (τ vs Vg)</button>
+            <button data-tab="arrhenius" class="panel-c-tab px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">溫度相依 (1000/T)</button>
+          </div>
+        </div>
+
+        <div class="canvas-container rounded-xl border border-slate-200 bg-white flex-1 cursor-crosshair" style="min-height: 290px; height: 310px;">
+          <canvas id="canvas-kinetics"></canvas>
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[11px] text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-blue-600 inline-block"></span> NMP <span class="math-var">τ</span><sub>c</sub> (捕獲)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-red-600 inline-block"></span> NMP <span class="math-var">τ</span><sub>e</sub> (釋放)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-blue-500 inline-block"></span> SRHT <span class="math-var">τ</span><sub>c</sub></span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-red-500 inline-block"></span> SRHT <span class="math-var">τ</span><sub>e</sub></span>
+        </div>
+      </section>
+
+      <!-- Panel D (Bottom-Right, 6 cols): Conceptual Comparison Table -->
+      <section class="xl:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+        <div class="mb-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-800 text-white text-xs font-bold">D</span>
+            <h2 class="text-base font-bold text-slate-900">SRH / SRHT 與 NMP 模型本質差異重點解析</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">為何現代先進製程可靠性 (BTI / RTN) 必須引入非輻射多聲子 (NMP) 模型？</p>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-y border-slate-200 text-slate-700">
+                <th class="py-2 px-3 font-bold w-[22%]">比較維度</th>
+                <th class="py-2 px-3 font-bold text-blue-800 w-[39%]">SRH / SRHT (彈性穿隧模型)</th>
+                <th class="py-2 px-3 font-bold text-red-800 w-[39%]">NMP (非輻射多聲子模型)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700 leading-relaxed">
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-3 font-semibold text-slate-900">物理圖像</td>
+                <td class="py-2.5 px-3"><strong>剛性晶格 (Rigid Lattice)</strong>：缺陷捕獲電子前後周圍原子位置不變，載子透過彈性穿隧進出單一能階。</td>
+                <td class="py-2.5 px-3"><strong>晶格鬆弛 (Lattice Relaxation)</strong>：電子進出改變局部鍵結，周圍原子位移 <span class="math-var">ΔQ</span>，伴隨多聲子吸收或釋放。</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-3 font-semibold text-slate-900">核心參數</td>
+                <td class="py-2.5 px-3">捕獲截面 <span class="math-var">σ</span><sub>n</sub>、WKB 穿隧因子 <span class="math-var">Θ</span><sub>WKB</sub> = exp(−<span class="math-var">x</span><sub>T</sub>/<span class="math-var">x</span><sub>0</sub>)。</td>
+                <td class="py-2.5 px-3">晶格鬆弛能 <span class="math-var">E</span><sub>rel</sub> (Huang-Rhys 因子 <span class="math-var">S</span>)、曲率比 <span class="math-var">R</span>、線形函數 <span class="math-var">f</span><sub>LSF</sub>(<span class="math-var">E</span>)。</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-3 font-semibold text-slate-900">能階結構</td>
+                <td class="py-2.5 px-3">僅有單一離散熱力學能階 <span class="math-var">E</span><sub>T</sub>，捕獲與釋放發生於同一能量位置。</td>
+                <td class="py-2.5 px-3">熱力學能階 <span class="math-var">E</span><sub>T</sub> 與最佳切換能階 <span class="math-var">E</span><sub>sw1</sub> (捕獲)、<span class="math-var">E</span><sub>sw2</sub> (釋放) 分離 (<strong>Stokes Shift</strong>)。</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-3 font-semibold text-slate-900">溫度相依性</td>
+                <td class="py-2.5 px-3">捕獲時間 <span class="math-var">τ</span><sub>c</sub> 幾乎不隨溫度變化 (僅 <span class="math-var">v</span><sub>th</sub> ∝ <span class="math-var">T</span><sup>1/2</sup>)，無法解釋實驗觀測到的強熱活化捕獲。</td>
+                <td class="py-2.5 px-3"><span class="math-var">τ</span><sub>c</sub> 與 <span class="math-var">τ</span><sub>e</sub> 皆具顯著阿瑞尼士熱活化斜率 (<span class="math-var">ε</span><sub>12</sub>, <span class="math-var">ε</span><sub>21</sub>)，完美契合實驗數據。</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-3 font-semibold text-slate-900">BTI / RTN 意義</td>
+                <td class="py-2.5 px-3">適用於描述純介面快態 (<span class="math-var">D</span><sub>it</sub>) 之 C-V 頻率響應，但低估氧化層深缺陷之記憶效應。</td>
+                <td class="py-2.5 px-3">精準解釋 BTI 偏壓溫度不穩定性、RTN 隨機電報雜訊之寬時間常數分佈與不可逆恢復滯後。</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60 bg-red-50/20">
+                <td class="py-2.5 px-3 font-semibold text-slate-900">四態亞穩態<br /><span class="text-[10px] font-normal text-slate-500">(4-State NMP)</span></td>
+                <td class="py-2.5 px-3">無亞穩態概念，無法解釋為何實驗上存在固定氧化層陷阱 (Fixed Trap) 與異常 RTN (aRTN)。</td>
+                <td class="py-2.5 px-3">引入亞穩態 <strong>1'、2'</strong> 與熱變形位壘 (<span class="math-var">ε</span><sub>11'</sub>, <span class="math-var">ε</span><sub>22'</sub>)：經 <strong>2→2'→1</strong> 形成偏壓無關的 <em>Fixed Trap</em>；經 <strong>2→1'→1</strong> 形成偏壓敏感的 <em>Switching Trap</em>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL STATE & PHYSICAL CONSTANTS
+    // =========================================================================
+    const CONST = {
+      kB_eV: 8.617333e-5,    // Boltzmann constant [eV/K]
+      Eg: 1.12,              // Si bandgap [eV]
+      t_ox: 3.5,             // Oxide thickness [nm] (supports xT up to 3.0 nm)
+      Nd: 1e16,              // n-Si donor doping [cm^-3]
+      Nc_300: 2.86e19,       // Effective DOS in Si conduction band at 300K [cm^-3]
+      vth_300: 1.1e7,        // Thermal velocity of electrons at 300K [cm/s]
+      hbar_omega: 0.050,     // Effective phonon energy [eV] (50 meV)
+      c1_ref: 1.0,           // Reference harmonic stiffness c1 = 0.5*omega1^2 [eV / (u*A^2)]
+      nu0: 1e13,             // Attempt frequency for pure thermal structural transitions [s^-1]
+    };
+
+    const DEFAULTS = {
+      Vg: 0.30,
+      T: 300,
+      xT: 0.60,
+      ET0: 0.10,
+      logSigma: -15.0,
+      x0: 0.15,
+      dQ: 0.90,
+      Erel: 0.81,
+      R: 1.00,
+      nmpModel: '2state',    // Default starting state: '2state' | '4state'
+      epsT1p: 0.30,          // Metastable state 1' relative energy [eV]
+      epsT2p: 0.30,          // Metastable state 2' relative energy [eV]
+      eps11p: 0.65,          // Thermal deformation barrier 1 -> 1' [eV] (relaxation 1'->1 is 0.35 eV)
+      eps22p: 0.70,          // Thermal deformation barrier 2 -> 2' [eV] (relaxation 2'->2 is 0.40 eV)
+    };
+
+    const state = {
+      ...DEFAULTS,
+      playing: true,
+      panelAMode: 'split',   // 'split' | 'srh' | 'nmp'
+      panelCTab: 'vg',       // 'vg' | 'arrhenius'
+      // Stochastic RTN trap state (0 = Empty, 1 = Occupied)
+      srhOccupied: 0,
+      nmpOccupied: 0,
+      nmpState: '1',         // Four-state Markov state: '1' (Empty stable), '2p' (Occ meta), '2' (Occ stable), '1p' (Empty meta)
+      nmpLastHop: null,      // { from, to, alpha } for visual transition arc on 4-state CCD
+      phononPulse: 0,
+      rtnHistorySRH: new Array(120).fill(0),
+      rtnHistoryNMP: new Array(120).fill(0),
+      time: 0,
+      lastFrameTime: 0,
+      rtnSampleAccum: 0,
+    };
+
+    // =========================================================================
+    // 2. PHYSICS ENGINE (MOS Electrostatics, SRHT, 2-State & 4-State NMP)
+    // =========================================================================
+
+    /**
+     * Smooth analytical surface potential psi_s(Vg) for n-type Si MOS.
+     * - Accumulation (Vg > 0): psi_s > 0, saturates gently around +0.32 V
+     * - Flatband (Vg = 0): psi_s = 0
+     * - Depletion / Weak Inversion (-0.9 < Vg < 0): linear drop
+     * - Strong Inversion (Vg < -0.9): pins near -0.82 V
+     */
+    function computeSurfacePotential(Vg) {
+      if (Vg >= 0) {
+        return 0.34 * Math.tanh(Vg / 0.85);
+      } else {
+        const psiMin = -0.82;
+        return psiMin * Math.tanh((-Vg) / 0.95);
+      }
+    }
+
+    /**
+     * Exact classical NMP intersection & activation barriers between two harmonic potentials:
+     *   V1(Q) = c1 * Q^2 + E1          (initial / empty defect, electron at Si Ec)
+     *   V2(Q) = c2 * (Q - dQ)^2 + E2   (final / occupied defect, electron at trap)
+     * where c1 * dQ^2 = Erel and c2 = R^2 * c1.
+     */
+    function computeNMPBarriers(E1, E2, Erel, R, dQ) {
+      const safeErel = Math.max(0.01, Erel);
+      const safeDQ = Math.max(0.05, dQ);
+      const c1 = safeErel / (safeDQ * safeDQ);
+      const c2 = R * R * c1;
+      const dV = E2 - E1; // Driving force Delta V_{12}
+
+      let qInt = 0;
+      let eps12 = 0;
+      let eps21 = 0;
+
+      if (Math.abs(R - 1.0) < 1e-3) {
+        // Linear electron-phonon coupling (Marcus formula, Goes et al. Eq. 3.69-3.70)
+        qInt = (dV / c1 + safeDQ * safeDQ) / (2 * safeDQ);
+        eps12 = c1 * qInt * qInt;
+        eps21 = Math.max(0, eps12 - dV);
+      } else {
+        // Quadratic electron-phonon coupling (Goes et al. Eq. 3.65, 3.68)
+        const disc = c1 * c2 * safeDQ * safeDQ + dV * (c1 - c2);
+        if (disc >= 0) {
+          const sq = Math.sqrt(disc);
+          const qA = (c2 * safeDQ - sq) / (c2 - c1);
+          const qB = (c2 * safeDQ + sq) / (c2 - c1);
+          const bA = c1 * qA * qA;
+          const bB = c1 * qB * qB;
+          if (bA <= bB) {
+            qInt = qA;
+            eps12 = bA;
+          } else {
+            qInt = qB;
+            eps12 = bB;
+          }
+          eps21 = Math.max(0, eps12 - dV);
+        } else {
+          // Non-intersecting classical limit: fallback to minimum separation
+          qInt = safeDQ * 0.5;
+          eps12 = Math.max(0.02, Math.abs(dV) + safeErel);
+          eps21 = Math.max(0.02, eps12 - dV);
+        }
+      }
+
+      // Clamp extreme barriers for numerical stability
+      eps12 = Math.min(4.0, Math.max(0, eps12));
+      eps21 = Math.min(4.0, Math.max(0, eps21));
+      const vInt = E1 + eps12;
+
+      return { qInt, vInt, eps12, eps21, c1, c2 };
+    }
+
+    /**
+     * Classical NMP lineshape function f_LSF(E) evaluated at carrier energy E (relative to Ec(0)):
+     *   zeta12(E): capture lineshape (peaks at E_sw1 = ET + R^2 * Erel)
+     *   zeta21(E): emission lineshape (peaks at E_sw2 = ET - Erel)
+     */
+    function computeLSF(E, ET, Erel, R, dQ, T) {
+      const kT = CONST.kB_eV * T;
+      const b = computeNMPBarriers(E, ET, Erel, R, dQ);
+      const pref = 1.0 / Math.sqrt(4 * Math.PI * Math.max(0.02, Erel) * kT);
+      const zeta12 = pref * Math.exp(-b.eps12 / kT);
+      const zeta21 = pref * Math.exp(-b.eps21 / kT);
+      return { zeta12, zeta21 };
+    }
+
+    /**
+     * Main physics solver for any (Vg, T) point.
+     */
+    function calculatePhysics(Vg = state.Vg, T = state.T) {
+      const kT = CONST.kB_eV * T;
+      const psi_s = computeSurfacePotential(Vg);
+      const V_ox = Vg - psi_s;
+      const F_ox = V_ox / CONST.t_ox; // Electric field in oxide [V/nm]
+
+      // Fixed bulk Fermi level in n-Si relative to Ec_bulk (decoupled from T)
+      const kT_ref = CONST.kB_eV * 300;
+      const EF_bulk_rel = -kT_ref * Math.log(CONST.Nc_300 / CONST.Nd); // fixed ~ -0.206 eV
+      // At interface (x = 0): Ec(0) = Ec_bulk - q*psi_s => EF - Ec(0) = EF_bulk_rel + psi_s
+      const EF_rel = EF_bulk_rel + psi_s;
+
+      // Operating regime classification
+      let regime = '平帶 / 空乏區';
+      if (psi_s > 0.04) regime = '累積區';
+      else if (psi_s < -0.58) regime = '強反轉區';
+      else if (psi_s < -0.22) regime = '弱反轉區';
+
+      // Surface electron concentration n_s [cm^-3] (governed by Vg / fixed EF_rel, decoupled from T)
+      const n_s = CONST.Nc_300 * Math.exp(Math.min(0.18, EF_rel) / kT_ref);
+
+      // Effective trap energy ET relative to interface conduction band Ec(0):
+      // Under positive Vg (F_ox > 0), oxide band bends DOWN towards gate -> ET drops by q * F_ox * xT
+      const ET_rel = state.ET0 - F_ox * state.xT;
+
+      // Detailed balance equilibrium occupancy f_occ = 1 / (1 + exp((ET - EF)/kT))
+      const dE_TF = ET_rel - EF_rel;
+      const f_occ = 1.0 / (1.0 + Math.exp(Math.max(-60, Math.min(60, dE_TF / kT))));
+
+      // SRH / SRHT rates (elastic tunneling factor exp(-xT / x0))
+      const vth = CONST.vth_300 * Math.sqrt(T / 300);
+      const sigma = Math.pow(10, state.logSigma);
+      const thetaWKB = Math.exp(-state.xT / state.x0);
+      const k_srh_c = Math.max(1e-25, vth * sigma * thetaWKB * n_s);
+      const k_srh_e = Math.max(1e-25, k_srh_c * Math.exp(Math.max(-60, Math.min(60, dE_TF / kT))));
+      const tau_srh_c = 1.0 / k_srh_c;
+      const tau_srh_e = 1.0 / k_srh_e;
+
+      // 2-State NMP barriers & rates (carrier at Ec(0), so E1 = 0, E2 = ET_rel)
+      const nmp2 = computeNMPBarriers(0, ET_rel, state.Erel, state.R, state.dQ);
+      const E_sw1 = ET_rel + state.R * state.R * state.Erel; // Zero-barrier capture level
+      const E_sw2 = ET_rel - state.Erel;                     // Zero-barrier emission level
+      const slowdown = Math.exp(Math.min(80, nmp2.eps12 / kT));
+      const k_nmp2_c = Math.max(1e-25, k_srh_c * Math.exp(-nmp2.eps12 / kT));
+      const k_nmp2_e = Math.max(1e-25, k_nmp2_c * Math.exp(Math.max(-60, Math.min(60, dE_TF / kT))));
+      const tau_nmp2_c = 1.0 / k_nmp2_c;
+      const tau_nmp2_e = 1.0 / k_nmp2_e;
+
+      // 4-State NMP (Goes et al. 2018: bistable positive/empty {1, 1'} & neutral/occupied {2, 2'})
+      // Trap levels (Eqs. 3.92, 3.93, Fig. 10):
+      //   E_t'' (1 <-> 2') = ET + epsT2p
+      //   E_t'  (1' <-> 2) = ET - epsT1p
+      const Et_pp = ET_rel + state.epsT2p;
+      const Et_p = ET_rel - state.epsT1p;
+
+      // NMP Charge-Transfer Transitions: 1 <-> 2' (primary) and 1' <-> 2 (secondary)
+      const b12p = computeNMPBarriers(0, Et_pp, state.Erel, state.R, state.dQ);
+      const b1p2 = computeNMPBarriers(0, Et_p, state.Erel, state.R, state.dQ);
+
+      const k_12p = Math.max(1e-25, k_srh_c * Math.exp(-b12p.eps12 / kT));
+      const k_2p1 = Math.max(1e-25, k_12p * Math.exp(Math.max(-60, Math.min(60, (Et_pp - EF_rel) / kT))));
+
+      const k_1p2 = Math.max(1e-25, k_srh_c * Math.exp(-b1p2.eps12 / kT));
+      const k_21p = Math.max(1e-25, k_1p2 * Math.exp(Math.max(-60, Math.min(60, (Et_p - EF_rel) / kT))));
+
+      // Pure Thermal Structural Deformation Transitions (Eqs. 3.102-3.106, bias-independent!)
+      const b11p = Math.max(state.epsT1p + 0.05, state.eps11p);
+      const b1p1 = Math.max(0.05, b11p - state.epsT1p);
+      const b22p = Math.max(state.epsT2p + 0.05, state.eps22p);
+      const b2p2 = Math.max(0.05, b22p - state.epsT2p);
+
+      const k_11p = Math.max(1e-25, CONST.nu0 * Math.exp(-b11p / kT));
+      const k_1p1 = Math.max(1e-25, CONST.nu0 * Math.exp(-b1p1 / kT));
+      const k_22p = Math.max(1e-25, CONST.nu0 * Math.exp(-b22p / kT));
+      const k_2p2 = Math.max(1e-25, CONST.nu0 * Math.exp(-b2p2 / kT));
+
+      // First-Passage Times (Goes et al. Eqs. 4.3-4.6)
+      const tau_c_2p = (1 / k_12p) + (1 / k_2p2) + (1 / k_2p2) * (k_2p1 / k_12p);
+      const tau_c_1p = (1 / k_11p) + (1 / k_1p2) + (1 / k_1p2) * (k_1p1 / k_11p);
+      const tau_e_2p = (1 / k_22p) + (1 / k_2p1) + (1 / k_2p1) * (k_2p2 / k_22p);
+      const tau_e_1p = (1 / k_21p) + (1 / k_1p1) + (1 / k_1p1) * (k_1p2 / k_21p);
+
+      const tau_nmp4_c = 1.0 / (1.0 / tau_c_2p + 1.0 / tau_c_1p);
+      const tau_nmp4_e = 1.0 / (1.0 / tau_e_2p + 1.0 / tau_e_1p);
+
+      const dominantCapturePath = tau_c_2p <= tau_c_1p ? "1→2'→2" : "1→1'→2";
+      const dominantEmitPath = tau_e_1p <= tau_e_2p ? "2→1'→1" : "2→2'→1";
+      const isFixedTrapBehavior = tau_e_2p < tau_e_1p && (1 / k_22p) >= 0.4 * tau_e_2p;
+
+      // Active NMP outputs based on selected model
+      const tau_nmp_c = state.nmpModel === '4state' ? tau_nmp4_c : tau_nmp2_c;
+      const tau_nmp_e = state.nmpModel === '4state' ? tau_nmp4_e : tau_nmp2_e;
+
+      return {
+        kT, psi_s, V_ox, F_ox, EF_rel, EF_bulk_rel, regime, n_s,
+        ET_rel, f_occ,
+        tau_srh_c, tau_srh_e, k_srh_c, k_srh_e,
+        tau_nmp_c, tau_nmp_e,
+        tau_nmp2_c, tau_nmp2_e,
+        tau_nmp4_c, tau_nmp4_e,
+        eps12: nmp2.eps12, eps21: nmp2.eps21, qInt: nmp2.qInt, vInt: nmp2.vInt,
+        c1: nmp2.c1, c2: nmp2.c2, E_sw1, E_sw2, slowdown,
+        Et_pp, Et_p, b12p, b1p2, b11p, b1p1, b22p, b2p2,
+        k_12p, k_2p1, k_1p2, k_21p, k_11p, k_1p1, k_22p, k_2p2,
+        tau_c_2p, tau_c_1p, tau_e_2p, tau_e_1p,
+        dominantCapturePath, dominantEmitPath, isFixedTrapBehavior,
+      };
+    }
+
+    // =========================================================================
+    // 3. FORMATTING & CANVAS HELPERS
+    // =========================================================================
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec <= 0) return '—';
+      if (sec < 1e-9) return (sec * 1e12).toFixed(1) + ' ps';
+      if (sec < 1e-6) return (sec * 1e9).toFixed(1) + ' ns';
+      if (sec < 1e-3) return (sec * 1e6).toFixed(1) + ' μs';
+      if (sec < 1) return (sec * 1e3).toFixed(1) + ' ms';
+      if (sec < 1e3) return sec.toFixed(2) + ' s';
+      const exp = Math.floor(Math.log10(sec));
+      const mant = sec / Math.pow(10, exp);
+      return `${mant.toFixed(1)}×10^${exp} s`;
+    }
+
+    function formatSci(val) {
+      if (!isFinite(val)) return '∞';
+      if (val < 1000) return val.toFixed(1) + '×';
+      const exp = Math.floor(Math.log10(val));
+      const mant = val / Math.pow(10, exp);
+      return `${mant.toFixed(1)}×10^${exp}×`;
+    }
+
+    function setupHiDPICanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.floor(rect.width));
+      const h = Math.max(10, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    // =========================================================================
+    // 4. PANEL A: MOS BAND DIAGRAM & TRAP INTERACTION
+    // =========================================================================
+    function drawBandSubPanel(ctx, x0, y0, w, h, phys, modelType) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y0, w, h);
+      ctx.clip();
+
+      const isNMP = modelType === 'nmp';
+      const padT = 30, padB = 22, padL = 8, padR = 10;
+      const plotH = h - padT - padB;
+
+      // Horizontal zones: Gate (14%), Oxide (34%), n-Si (52%)
+      const xGate0 = x0 + padL;
+      const wGate = (w - padL - padR) * 0.15;
+      const xOx0 = xGate0 + wGate;
+      const wOx = (w - padL - padR) * 0.33;
+      const xSi0 = xOx0 + wOx;
+      const wSi = (w - padL - padR) * 0.52;
+
+      // Vertical energy range relative to Si bulk Ec: [-1.8, +1.5] eV
+      const eMin = -1.8, eMax = 1.5;
+      const eToY = (e) => y0 + padT + plotH * (1 - (e - eMin) / (eMax - eMin));
+
+      // Background zones
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(xGate0, y0 + padT, wGate, plotH);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(xOx0, y0 + padT, wOx, plotH);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(xSi0, y0 + padT, wSi, plotH);
+
+      // Panel Header Strip
+      ctx.fillStyle = isNMP ? '#fef2f2' : '#eff6ff';
+      ctx.fillRect(x0, y0, w, 24);
+      ctx.font = 'bold 11px Inter, "Noto Sans TC", sans-serif';
+      ctx.fillStyle = isNMP ? '#b91c1c' : '#1d4ed8';
+      ctx.textAlign = 'left';
+      const headerLabel = isNMP
+        ? (state.nmpModel === '4state' ? `NMP 四態模型 (當前態: ${state.nmpState.replace('p', "'")})` : 'NMP (聲子耦合 / 晶格鬆弛)')
+        : 'SRH / SRHT (捕獲截面 / 剛性晶格)';
+      ctx.fillText(headerLabel, x0 + 10, y0 + 16);
+
+      // Zone captions
+      ctx.font = '600 9.5px Inter, "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.fillText('閘極', xGate0 + wGate / 2, y0 + h - 7);
+      ctx.fillStyle = '#b45309';
+      ctx.fillText('氧化層 Oxide', xOx0 + wOx / 2, y0 + h - 7);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillText('n-Si 半導體', xSi0 + wSi / 2, y0 + h - 7);
+
+      // Interface borders
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(xGate0, y0 + padT, wGate + wOx + wSi, plotH);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xSi0, y0 + padT);
+      ctx.lineTo(xSi0, y0 + padT + plotH);
+      ctx.stroke();
+
+      // Si Band Bending: Ec(x) = -psi_s * exp(-x / L_D) relative to Ec_bulk = 0
+      const efBulk = phys.EF_bulk_rel;
+      const ecSurf = -phys.psi_s;
+      const evSurf = ecSurf - CONST.Eg;
+
+      // Oxide conduction band edge (illustrative top barrier tilting with V_ox)
+      const oxTopSi = Math.min(eMax - 0.08, ecSurf + 1.25);
+      const oxTopGate = Math.max(eMin + 0.3, Math.min(eMax - 0.05, oxTopSi - phys.V_ox * 0.16));
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(xOx0, eToY(oxTopGate));
+      ctx.lineTo(xSi0, eToY(oxTopSi));
+      ctx.stroke();
+
+      // Gate Metal Fermi level EFM = EF_bulk - Vg
+      const efm = Math.max(eMin + 0.1, Math.min(eMax - 0.1, efBulk - state.Vg * 0.22));
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xGate0, eToY(efm));
+      ctx.lineTo(xOx0, eToY(efm));
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 9.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('E_FM', xGate0 + wGate / 2, eToY(efm) - 5);
+
+      // Draw Si Ec, Ev, Ei curves
+      const drawSiCurve = (offsetFromEc, color, lw, dashed = false) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        if (dashed) ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        const steps = 40;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const x = xSi0 + u * wSi;
+          const e = offsetFromEc - phys.psi_s * Math.exp(-u * 4.2);
+          const y = eToY(e);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawSiCurve(0, '#2563eb', 2.2, false);                  // Ec
+      drawSiCurve(-CONST.Eg / 2, '#94a3b8', 1.1, true);       // Ei
+      drawSiCurve(-CONST.Eg, '#0f172a', 2.0, false);          // Ev
+
+      // Si Fermi level EF (flat dashed line)
+      ctx.save();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xSi0, eToY(efBulk));
+      ctx.lineTo(xSi0 + wSi, eToY(efBulk));
+      ctx.stroke();
+      ctx.restore();
+
+      // Band edge labels at right edge
+      ctx.font = 'bold 9.5px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText('Ec', xSi0 + wSi - 4, eToY(0) - 4);
+      ctx.fillStyle = '#334155';
+      ctx.fillText('EF', xSi0 + wSi - 4, eToY(efBulk) - 4);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText('Ev', xSi0 + wSi - 4, eToY(-CONST.Eg) - 4);
+
+      // Draw free carriers near Si interface (electrons in accumulation, holes in inversion)
+      const tAnim = state.time;
+      if (phys.psi_s > -0.05) {
+        const count = Math.min(8, Math.max(2, Math.round((phys.psi_s + 0.1) * 18)));
+        for (let i = 0; i < count; i++) {
+          const cx = xSi0 + 10 + (i % 4) * 13 + Math.sin(tAnim * 2.5 + i * 1.7) * 3;
+          const cy = eToY(ecSurf + 0.08 + Math.floor(i / 4) * 0.14) + Math.cos(tAnim * 3 + i) * 2;
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (phys.psi_s < -0.45) {
+        const count = Math.min(6, Math.round((-phys.psi_s - 0.35) * 10));
+        for (let i = 0; i < count; i++) {
+          const cx = xSi0 + 10 + i * 11 + Math.sin(tAnim * 2 + i) * 2;
+          const cy = eToY(evSurf - 0.08) + Math.cos(tAnim * 2.4 + i) * 2;
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Trap position inside oxide: x_T in [0, t_ox]
+      const xTrap = xSi0 - (state.xT / CONST.t_ox) * (wOx * 0.85) - (state.xT === 0 ? 0 : 4);
+      const eTrap = ecSurf + phys.ET_rel;
+      const yTrap = eToY(Math.max(eMin + 0.15, Math.min(eMax - 0.15, eTrap)));
+      const occupied = isNMP ? state.nmpOccupied === 1 : state.srhOccupied === 1;
+
+      // Tunneling path dashed line from interface to trap
+      if (state.xT > 0.02) {
+        ctx.save();
+        ctx.strokeStyle = isNMP ? 'rgba(220, 38, 38, 0.45)' : 'rgba(37, 99, 235, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xSi0, eToY(ecSurf));
+        ctx.lineTo(xTrap, yTrap);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (!isNMP) {
+        // SRH / SRHT: Capture cross section ring (scales with logSigma)
+        const sigmaRadius = 7 + (state.logSigma + 18) * 2.4;
+        ctx.save();
+        ctx.strokeStyle = occupied ? 'rgba(16, 185, 129, 0.65)' : 'rgba(37, 99, 235, 0.45)';
+        ctx.fillStyle = occupied ? 'rgba(16, 185, 129, 0.12)' : 'rgba(37, 99, 235, 0.09)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.arc(xTrap, yTrap, sigmaRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Single discrete trap level ET
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(xTrap - 11, yTrap);
+        ctx.lineTo(xTrap + 11, yTrap);
+        ctx.stroke();
+
+        ctx.font = 'bold 9.5px Inter, sans-serif';
+        ctx.fillStyle = '#1e40af';
+        ctx.textAlign = 'right';
+        ctx.fillText('ET', xTrap - 13, yTrap + 3);
+      } else {
+        // NMP: Lattice atoms around trap (deform proportionally to dQ when occupied!)
+        const deform = occupied ? (state.dQ * 5.2) : 0;
+        const vib = Math.sin(tAnim * 12) * (0.8 + state.phononPulse * 2.5);
+        const atomOffsets = [
+          [-13 - deform, -8 - deform * 0.4],
+          [13 + deform, -8 - deform * 0.4],
+          [-13 - deform, 8 + deform * 0.4],
+          [13 + deform, 8 + deform * 0.4],
+        ];
+        ctx.fillStyle = occupied ? '#f97316' : '#94a3b8';
+        atomOffsets.forEach(([ox, oy], idx) => {
+          const ax = xTrap + ox + (idx % 2 === 0 ? -vib : vib) * 0.4;
+          const ay = yTrap + oy;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Phonon wave ripple on capture/emission transition
+        if (state.phononPulse > 0.02) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(234, 88, 12, ${state.phononPulse * 0.85})`;
+          ctx.lineWidth = 1.6;
+          const rad = 8 + (1 - state.phononPulse) * 28;
+          ctx.beginPath();
+          ctx.arc(xTrap, yTrap, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.nmpModel === '4state') {
+          // Goes et al. Fig. 10: Show E_t'', E_T, E_t' levels in Oxide
+          const yEtpp = eToY(Math.max(eMin + 0.12, Math.min(eMax - 0.12, ecSurf + phys.Et_pp)));
+          const yEtp = eToY(Math.max(eMin + 0.12, Math.min(eMax - 0.12, ecSurf + phys.Et_p)));
+
+          ctx.strokeStyle = '#ea580c';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(xTrap - 9, yEtpp); ctx.lineTo(xTrap + 9, yEtpp); ctx.stroke();
+
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(xTrap - 11, yTrap); ctx.lineTo(xTrap + 11, yTrap); ctx.stroke();
+
+          ctx.strokeStyle = '#7e22ce';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(xTrap - 9, yEtp); ctx.lineTo(xTrap + 9, yEtp); ctx.stroke();
+
+          ctx.font = 'bold 9px Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#ea580c'; ctx.fillText("Et''", xTrap - 12, yEtpp + 3);
+          ctx.fillStyle = '#dc2626'; ctx.fillText('ET', xTrap - 13, yTrap + 3);
+          ctx.fillStyle = '#7e22ce'; ctx.fillText("Et'", xTrap - 12, yEtp + 3);
+        } else {
+          // 2-State NMP: Show E_sw1, E_T, E_sw2 markers
+          const ySw1 = eToY(Math.max(eMin + 0.1, Math.min(eMax - 0.1, ecSurf + phys.E_sw1)));
+          const ySw2 = eToY(Math.max(eMin + 0.1, Math.min(eMax - 0.1, ecSurf + phys.E_sw2)));
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath(); ctx.moveTo(xTrap, ySw1); ctx.lineTo(xTrap, ySw2); ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(xTrap - 11, yTrap); ctx.lineTo(xTrap + 11, yTrap); ctx.stroke();
+
+          ctx.font = 'bold 8.5px Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#ea580c'; ctx.fillText('△Esw1', xTrap - 6, ySw1 + 3);
+          ctx.fillStyle = '#dc2626'; ctx.fillText('ET', xTrap - 13, yTrap + 3);
+          ctx.fillStyle = '#991b1b'; ctx.fillText('▽Esw2', xTrap - 6, ySw2 + 3);
+        }
+      }
+
+      // Draw electron dot inside trap (filled if occupied, hollow if empty)
+      ctx.beginPath();
+      ctx.arc(xTrap, yTrap, 5.2, 0, Math.PI * 2);
+      if (occupied) {
+        ctx.fillStyle = isNMP ? '#dc2626' : '#2563eb';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 8.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('e⁻', xTrap, yTrap + 3);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = isNMP ? '#dc2626' : '#2563eb';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPanelA(phys) {
+      const canvas = document.getElementById('canvas-band');
+      const { ctx, w, h } = setupHiDPICanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.panelAMode === 'split') {
+        const half = Math.floor(w / 2);
+        drawBandSubPanel(ctx, 0, 0, half - 2, h, phys, 'srh');
+        drawBandSubPanel(ctx, half + 2, 0, w - half - 2, h, phys, 'nmp');
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(half, 0);
+        ctx.lineTo(half, h);
+        ctx.stroke();
+      } else {
+        drawBandSubPanel(ctx, 0, 0, w, h, phys, state.panelAMode);
+      }
+    }
+
+    function drawRTN(canvasId, history, strokeColor) {
+      const canvas = document.getElementById(canvasId);
+      const { ctx, w, h } = setupHiDPICanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.5);
+      ctx.lineTo(w, h * 0.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      const n = history.length;
+      for (let i = 0; i < n; i++) {
+        const x = (i / (n - 1)) * w;
+        const y = history[i] ? h * 0.22 : h * 0.78;
+        if (i === 0) ctx.moveTo(x, y);
+        else {
+          const prevY = history[i - 1] ? h * 0.22 : h * 0.78;
+          ctx.lineTo(x, prevY);
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    }
+
+    // =========================================================================
+    // 5. PANEL B: 2-STATE CCD + LSF  &  4-STATE DOUBLE-WELL CCD
+    // =========================================================================
+    function drawPanelB2State(phys) {
+      const ccdCanvas = document.getElementById('canvas-ccd');
+      const lsfCanvas = document.getElementById('canvas-lsf');
+      const { ctx: cCtx, w: cw, h: ch } = setupHiDPICanvas(ccdCanvas);
+      const { ctx: lCtx, w: lw, h: lh } = setupHiDPICanvas(lsfCanvas);
+
+      cCtx.clearRect(0, 0, cw, ch);
+      lCtx.clearRect(0, 0, lw, lh);
+
+      // Shared vertical energy axis E - Ec(0)
+      const eMin = -2.2, eMax = 2.2;
+      const padT = 26, padB = 34;
+      const plotH = ch - padT - padB;
+      const eToY = (e) => padT + plotH * (1 - (e - eMin) / (eMax - eMin));
+
+      // ---- Left Canvas: 2-State CCD ----
+      const padL = 42, padR = 12;
+      const plotW = cw - padL - padR;
+      const qMin = -1.2, qMax = 2.0;
+      const qToX = (q) => padL + ((q - qMin) / (qMax - qMin)) * plotW;
+
+      // Grid & axes
+      cCtx.strokeStyle = '#f1f5f9';
+      cCtx.lineWidth = 1;
+      for (let e = -2; e <= 2; e += 1) {
+        const y = eToY(e);
+        cCtx.beginPath(); cCtx.moveTo(padL, y); cCtx.lineTo(padL + plotW, y); cCtx.stroke();
+        cCtx.fillStyle = '#64748b';
+        cCtx.font = '10px Inter, sans-serif';
+        cCtx.textAlign = 'right';
+        cCtx.fillText(e.toFixed(1), padL - 5, y + 3);
+      }
+      cCtx.strokeStyle = '#cbd5e1';
+      cCtx.strokeRect(padL, padT, plotW, plotH);
+
+      // Axis labels
+      cCtx.fillStyle = '#334155';
+      cCtx.font = 'bold 10px Inter, sans-serif';
+      cCtx.textAlign = 'center';
+      cCtx.fillText('構型座標 Q [√u·Å]', padL + plotW / 2, ch - 8);
+      cCtx.save();
+      cCtx.translate(12, padT + plotH / 2);
+      cCtx.rotate(-Math.PI / 2);
+      cCtx.fillText('V(Q), E − Ec(0) [eV]', 0, 0);
+      cCtx.restore();
+
+      const c1 = phys.c1, c2 = phys.c2, dQ = state.dQ;
+
+      cCtx.save();
+      cCtx.beginPath();
+      cCtx.rect(padL, padT, plotW, plotH);
+      cCtx.clip();
+
+      // Band of states for V1(Q) (electron in Si conduction band E > 0)
+      cCtx.strokeStyle = 'rgba(37, 99, 235, 0.22)';
+      cCtx.lineWidth = 1;
+      cCtx.setLineDash([3, 3]);
+      for (const dE of [0.25, 0.50, 0.75]) {
+        cCtx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const q = qMin + (i / 80) * (qMax - qMin);
+          const v = c1 * q * q + dE;
+          const x = qToX(q), y = eToY(v);
+          if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
+        }
+        cCtx.stroke();
+      }
+      cCtx.setLineDash([]);
+
+      // V1(Q) solid blue (empty defect, electron at Ec(0))
+      cCtx.strokeStyle = '#2563eb';
+      cCtx.lineWidth = 2.4;
+      cCtx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const q = qMin + (i / 100) * (qMax - qMin);
+        const v = c1 * q * q;
+        const x = qToX(q), y = eToY(v);
+        if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
+      }
+      cCtx.stroke();
+
+      // V2(Q) solid red (occupied defect, electron at ET)
+      cCtx.strokeStyle = '#dc2626';
+      cCtx.lineWidth = 2.4;
+      cCtx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const q = qMin + (i / 100) * (qMax - qMin);
+        const v = c2 * (q - dQ) * (q - dQ) + phys.ET_rel;
+        const x = qToX(q), y = eToY(v);
+        if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
+      }
+      cCtx.stroke();
+
+      // Dynamic horizontal Delta Q ruler between Q1=0 and Q2=dQ
+      const yRuler = eToY(Math.min(0, phys.ET_rel) - 0.32);
+      cCtx.strokeStyle = '#0f172a';
+      cCtx.lineWidth = 1.2;
+      cCtx.beginPath();
+      cCtx.moveTo(qToX(0), yRuler);
+      cCtx.lineTo(qToX(dQ), yRuler);
+      cCtx.moveTo(qToX(0), yRuler - 4); cCtx.lineTo(qToX(0), yRuler + 4);
+      cCtx.moveTo(qToX(dQ), yRuler - 4); cCtx.lineTo(qToX(dQ), yRuler + 4);
+      cCtx.stroke();
+      cCtx.fillStyle = '#0f172a';
+      cCtx.font = 'bold 9.5px Inter, sans-serif';
+      cCtx.textAlign = 'center';
+      cCtx.fillText(`ΔQ = ${dQ.toFixed(2)}`, (qToX(0) + qToX(dQ)) / 2, yRuler + 12);
+
+      // Intersection point & barrier indicator
+      const ix = qToX(phys.qInt), iy = eToY(phys.vInt);
+      cCtx.fillStyle = '#ea580c';
+      cCtx.beginPath();
+      cCtx.arc(ix, iy, 4.5, 0, Math.PI * 2);
+      cCtx.fill();
+      cCtx.strokeStyle = '#ffffff';
+      cCtx.lineWidth = 1.5;
+      cCtx.stroke();
+
+      // Active particle indicator at Q1 (empty) or Q2 (occupied)
+      const px = state.nmpOccupied ? qToX(dQ) : qToX(0);
+      const py = state.nmpOccupied ? eToY(phys.ET_rel) : eToY(0);
+      cCtx.fillStyle = state.nmpOccupied ? '#dc2626' : '#2563eb';
+      cCtx.beginPath();
+      cCtx.arc(px, py, 6, 0, Math.PI * 2);
+      cCtx.fill();
+      cCtx.strokeStyle = '#ffffff';
+      cCtx.lineWidth = 2;
+      cCtx.stroke();
+
+      cCtx.restore();
+
+      // Curve labels
+      cCtx.font = 'bold 10px Inter, sans-serif';
+      cCtx.textAlign = 'left';
+      cCtx.fillStyle = '#2563eb';
+      cCtx.fillText('V₁(Q) 空態', padL + 6, padT + 14);
+      cCtx.fillStyle = '#dc2626';
+      cCtx.textAlign = 'right';
+      cCtx.fillText('V₂(Q) 佔據態', padL + plotW - 6, padT + 14);
+
+      // ---- Right Canvas: Line Shape Function f_LSF(E) ----
+      const lPadL = 8, lPadR = 14;
+      const lPlotW = lw - lPadL - lPadR;
+      const logMin = -6, logMax = 2;
+      const lsfToX = (val) => {
+        const lg = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(1e-20, val))));
+        return lPadL + ((lg - logMin) / (logMax - logMin)) * lPlotW;
+      };
+
+      lCtx.strokeStyle = '#f1f5f9';
+      lCtx.lineWidth = 1;
+      for (let e = -2; e <= 2; e += 1) {
+        const y = eToY(e);
+        lCtx.beginPath(); lCtx.moveTo(lPadL, y); lCtx.lineTo(lPadL + lPlotW, y); lCtx.stroke();
+      }
+      lCtx.strokeStyle = '#cbd5e1';
+      lCtx.strokeRect(lPadL, padT, lPlotW, plotH);
+
+      lCtx.save();
+      lCtx.beginPath();
+      lCtx.rect(lPadL, padT, lPlotW, plotH);
+      lCtx.clip();
+
+      // Plot zeta12 (dashed) and zeta21 (solid)
+      const drawLSFCurve = (key, color, dashed) => {
+        lCtx.save();
+        lCtx.strokeStyle = color;
+        lCtx.lineWidth = 2;
+        if (dashed) lCtx.setLineDash([4, 3]);
+        lCtx.beginPath();
+        const steps = 120;
+        for (let i = 0; i <= steps; i++) {
+          const e = eMin + (i / steps) * (eMax - eMin);
+          const { zeta12, zeta21 } = computeLSF(e, phys.ET_rel, state.Erel, state.R, state.dQ, state.T);
+          const x = lsfToX(key === '12' ? zeta12 : zeta21);
+          const y = eToY(e);
+          if (i === 0) lCtx.moveTo(x, y); else lCtx.lineTo(x, y);
+        }
+        lCtx.stroke();
+        lCtx.restore();
+      };
+
+      drawLSFCurve('12', '#2563eb', true);
+      drawLSFCurve('21', '#dc2626', false);
+
+      // Horizontal reference lines for E_sw1, E_T, E_sw2
+      const drawLevelMarker = (eVal, label, col) => {
+        const y = eToY(eVal);
+        if (y < padT || y > padT + plotH) return;
+        lCtx.strokeStyle = col;
+        lCtx.lineWidth = 1;
+        lCtx.setLineDash([2, 2]);
+        lCtx.beginPath(); lCtx.moveTo(lPadL, y); lCtx.lineTo(lPadL + lPlotW, y); lCtx.stroke();
+        lCtx.setLineDash([]);
+        lCtx.fillStyle = col;
+        lCtx.font = 'bold 9px Inter, sans-serif';
+        lCtx.textAlign = 'right';
+        lCtx.fillText(label, lPadL + lPlotW - 3, y - 3);
+      };
+
+      drawLevelMarker(phys.E_sw1, '△ Esw1', '#ea580c');
+      drawLevelMarker(phys.ET_rel, '○ ET', '#0f172a');
+      drawLevelMarker(phys.E_sw2, '▽ Esw2', '#991b1b');
+
+      lCtx.restore();
+
+      lCtx.fillStyle = '#334155';
+      lCtx.font = 'bold 10px Inter, sans-serif';
+      lCtx.textAlign = 'center';
+      lCtx.fillText('log f_LSF(E) [eV⁻¹]', lPadL + lPlotW / 2, lh - 8);
+      lCtx.font = '9px Inter, sans-serif';
+      lCtx.fillStyle = '#64748b';
+      lCtx.textAlign = 'left'; lCtx.fillText('10⁻⁶', lPadL, lh - 21);
+      lCtx.textAlign = 'right'; lCtx.fillText('10²', lPadL + lPlotW, lh - 21);
+    }
+
+    /**
+     * Smooth double-well potential helper connecting two local minima (qa, va) and (qb, vb)
+     * with an intermediate saddle barrier height vPeak at (qa + qb)/2.
+     */
+    function evalDoubleWell(q, qa, va, qb, vb, vPeak, cOuter) {
+      const qm = 0.5 * (qa + qb);
+      const half = 0.5 * Math.abs(qb - qa);
+      if (q <= qa) {
+        return va + cOuter * (q - qa) * (q - qa);
+      } else if (q >= qb) {
+        return vb + cOuter * (q - qb) * (q - qb);
+      } else if (q <= qm) {
+        const u = (q - qa) / half; // 0 -> 1
+        const s = 3 * u * u - 2 * u * u * u;
+        return va + (vPeak - va) * s;
+      } else {
+        const u = (qb - q) / half; // 1 -> 0
+        const s = 3 * u * u - 2 * u * u * u;
+        return vb + (vPeak - vb) * s;
+      }
+    }
+
+    function drawPanelB4State(phys) {
+      const canvas = document.getElementById('canvas-ccd4');
+      const { ctx, w, h } = setupHiDPICanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 42, padR = 14, padT = 36, padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      // Dynamic Periodic Configuration Coordinate Layout driven by ΔQ:
+      // Small ΔQ -> V+(Q) and V0(Q) overlap strongly (low NMP barriers ε12', ε21')
+      // Large ΔQ -> V+(Q) and V0(Q) separate horizontally (high NMP barriers)
+      const wIntra = 0.145;
+      const dSep = 0.025 + ((state.dQ - 0.15) / (1.58 - 0.15)) * 0.175;
+      const q2p = 0.50 - wIntra / 2;
+      const q2 = 0.50 + wIntra / 2;
+      const q1L = q2p - dSep;
+      const q1pL = q1L - wIntra;
+      const q1pR = q2 + dSep;
+      const q1R = q1pR + wIntra;
+      const qToX = (q) => padL + q * plotW;
+
+      // Energies relative to V+(Q1) = 0
+      const v1 = 0.0;
+      const v1p = state.epsT1p;
+      const v2 = phys.ET_rel;
+      const v2p = phys.ET_rel + state.epsT2p;
+
+      const vPeakPlus = Math.max(v1, v1p) + Math.min(1.1, phys.b11p * 0.75);
+      const vPeakZero = Math.max(v2, v2p) + Math.min(1.1, phys.b22p * 0.75);
+
+      const eMin = -2.2, eMax = 2.6;
+      const eToY = (e) => padT + plotH * (1 - (e - eMin) / (eMax - eMin));
+
+      // Grid
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      for (let e = -1; e <= 2; e += 1) {
+        const y = eToY(e);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(e.toFixed(1), padL - 5, y + 3);
+      }
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, plotW, plotH);
+      ctx.clip();
+
+      // Exact scaled outer harmonic stiffnesses so curve intersections match Erel, R, and ΔQ
+      const c1Vis = Math.max(0.01, state.Erel) / (dSep * dSep);
+      const c2Vis = state.R * state.R * c1Vis;
+
+      // Draw V+(Q) Double Wells (1' - 1) + dashed Band of States
+      const drawVPlusWell = (qa, qb, dE, strokeStyle, lw, dashed) => {
+        ctx.save();
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lw;
+        if (dashed) ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        const startQ = qa - 0.14, endQ = qb + 0.16;
+        for (let i = 0; i <= 100; i++) {
+          const q = startQ + (i / 100) * (endQ - startQ);
+          const v = evalDoubleWell(q, qa, v1p + dE, qb, v1 + dE, vPeakPlus + dE, c1Vis);
+          const x = qToX(q), y = eToY(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      for (const dE of [0.18, 0.36]) {
+        drawVPlusWell(q1pL, q1L, dE, 'rgba(220, 38, 38, 0.25)', 1, true);
+        drawVPlusWell(q1pR, q1R, dE, 'rgba(220, 38, 38, 0.25)', 1, true);
+      }
+      drawVPlusWell(q1pL, q1L, 0, '#dc2626', 2.4, false);
+      drawVPlusWell(q1pR, q1R, 0, '#dc2626', 2.4, false);
+
+      // Draw V0(Q) Center Double Well (2' - 2)
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      const startQ0 = q2p - 0.16, endQ0 = q2 + 0.16;
+      for (let i = 0; i <= 110; i++) {
+        const q = startQ0 + (i / 110) * (endQ0 - startQ0);
+        const v = evalDoubleWell(q, q2p, v2p, q2, v2, vPeakZero, c2Vis);
+        const x = qToX(q), y = eToY(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Exact NMP intersection points (1 <-> 2' and 2 <-> 1') reflecting ΔQ & Erel barriers
+      const safeDQ = Math.max(0.05, state.dQ);
+      const qInt12p = q1L + (phys.b12p.qInt / safeDQ) * dSep;
+      const vInt12p = v1 + phys.b12p.eps12;
+      const qInt21p = q1pR - (phys.b1p2.qInt / safeDQ) * dSep;
+      const vInt21p = v1p + phys.b1p2.eps12;
+
+      const drawBarrierMarker = (qx, vy, label, col) => {
+        const ix = qToX(qx), iy = eToY(vy);
+        if (ix < padL || ix > padL + plotW || iy < padT || iy > padT + plotH) return;
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.font = 'bold 8.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, ix, iy - 7);
+        ctx.restore();
+      };
+
+      drawBarrierMarker(qInt12p, vInt12p, `ε₁₂'=${phys.b12p.eps12.toFixed(2)}`, '#ea580c');
+      drawBarrierMarker(qInt21p, vInt21p, `ε₂₁'=${phys.b1p2.eps21.toFixed(2)}`, '#7e22ce');
+
+      // Dynamic horizontal ΔQ distance ruler between Q1(L) and Q2'
+      const yRuler = eToY(Math.min(v1, v2) - 0.38);
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(qToX(q1L), yRuler);
+      ctx.lineTo(qToX(q2p), yRuler);
+      ctx.moveTo(qToX(q1L), yRuler - 4); ctx.lineTo(qToX(q1L), yRuler + 4);
+      ctx.moveTo(qToX(q2p), yRuler - 4); ctx.lineTo(qToX(q2p), yRuler + 4);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 9px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`ΔQ=${state.dQ.toFixed(2)}`, (qToX(q1L) + qToX(q2p)) / 2, yRuler + 11);
+      ctx.restore();
+
+      // Dashed vertical coordinate lines for Q_1', Q_1, Q_2', Q_2
+      const qGuides = [
+        [q1pL, "Q₁'"], [q1L, "Q₁"], [q2p, "Q₂'"], [q2, "Q₂"], [q1pR, "Q₁'"], [q1R, "Q₁"]
+      ];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+      ctx.setLineDash([2, 3]);
+      ctx.lineWidth = 1;
+      qGuides.forEach(([q]) => {
+        ctx.beginPath(); ctx.moveTo(qToX(q), padT); ctx.lineTo(qToX(q), padT + plotH); ctx.stroke();
+      });
+      ctx.restore();
+
+      // State pills with active highlight
+      const drawStatePill = (q, v, label, bgCol, isActive) => {
+        const cx = qToX(q), cy = eToY(v);
+        if (isActive) {
+          ctx.save();
+          ctx.fillStyle = bgCol;
+          ctx.globalAlpha = 0.22 + 0.12 * Math.sin(state.time * 6);
+          ctx.beginPath();
+          ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = isActive ? bgCol : '#ffffff';
+        ctx.strokeStyle = bgCol;
+        ctx.lineWidth = isActive ? 2.5 : 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isActive ? '#ffffff' : bgCol;
+        ctx.font = 'bold 9.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, cy + 3.5);
+      };
+
+      drawStatePill(q1L, v1, '1', '#dc2626', state.nmpState === '1');
+      drawStatePill(q2p, v2p, "2'", '#2563eb', state.nmpState === '2p');
+      drawStatePill(q2, v2, '2', '#1d4ed8', state.nmpState === '2');
+      drawStatePill(q1pR, v1p, "1'", '#b91c1c', state.nmpState === '1p');
+
+      // Animated curved hop arc showing the most recent physical transition
+      if (state.nmpLastHop && state.nmpLastHop.alpha > 0.02) {
+        const { from, to, alpha } = state.nmpLastHop;
+        const hopCoords = {
+          '1->2p':  [[q1L, v1],   [q2p, v2p],  '#ea580c', "1 → 2' (捕獲)"],
+          '2p->1':  [[q2p, v2p],  [q1L, v1],   '#f97316', "2' → 1 (退回)"],
+          '2p->2':  [[q2p, v2p],  [q2, v2],    '#2563eb', "2' → 2 (鬆弛)"],
+          '2->2p':  [[q2, v2],    [q2p, v2p],  '#d97706', "2 → 2' (熱變形)"],
+          '2->1p':  [[q2, v2],    [q1pR, v1p], '#7e22ce', "2 → 1' (釋放)"],
+          '1p->2':  [[q1pR, v1p], [q2, v2],    '#9333ea', "1' → 2 (回捕)"],
+          '1p->1':  [[q1pR, v1p], [q1R, v1],   '#dc2626', "1' → 1 (鬆弛)"],
+          '1->1p':  [[q1L, v1],   [q1pL, v1p], '#991b1b', "1 → 1' (熱變形)"],
+        };
+        const seg = hopCoords[`${from}->${to}`];
+        if (seg) {
+          const [[qa, va], [qb, vb], col, lbl] = seg;
+          const x1 = qToX(qa), y1 = eToY(va);
+          const x2 = qToX(qb), y2 = eToY(vb);
+          const cx = (x1 + x2) / 2;
+          const cy = Math.min(y1, y2) - 24;
+
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, alpha);
+          ctx.strokeStyle = col;
+          ctx.fillStyle = col;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(cx, cy, x2, y2);
+          ctx.stroke();
+
+          // Arrowhead at destination
+          const ang = Math.atan2(y2 - cy, x2 - cx);
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - 7 * Math.cos(ang - 0.45), y2 - 7 * Math.sin(ang - 0.45));
+          ctx.lineTo(x2 - 7 * Math.cos(ang + 0.45), y2 - 7 * Math.sin(ang + 0.45));
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.font = 'bold 9.5px Inter, "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(lbl, cx, cy - 3);
+          ctx.restore();
+        }
+      }
+
+      // Top legend inside plot
+      ctx.font = 'bold 9.5px Inter, "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('— V+(Q) 空態 (電子在 Si 基板)', padL + 6, padT + 13);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText('— V0(Q) 佔據態 (電子在缺陷)', padL + 6, padT + 26);
+
+      // Energy driving-force readiness indicator (top-right inside plot)
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 9px Inter, "Noto Sans TC", sans-serif';
+      const stableTarget = phys.f_occ >= 0.5 ? '穩定態: 2 (佔據)' : '穩定態: 1 (空態)';
+      ctx.fillStyle = phys.f_occ >= 0.5 ? '#1d4ed8' : '#b91c1c';
+      ctx.fillText(`Vg 決定${stableTarget} (P_occ=${(phys.f_occ * 100).toFixed(0)}%)`, padL + plotW - 6, padT + 13);
+
+      const capReady = v1 >= v2p - 0.05;
+      const emitReady = v2 >= v1p - 0.05;
+      if (capReady) {
+        ctx.fillStyle = '#059669';
+        ctx.fillText("E(1) ≥ E(2') → 順向捕獲 1→2'→2", padL + plotW - 6, padT + 26);
+      } else if (emitReady) {
+        ctx.fillStyle = '#7e22ce';
+        ctx.fillText("E(2) ≥ E(1') → 順向釋放 2→1'→1", padL + plotW - 6, padT + 26);
+      } else {
+        ctx.fillStyle = '#64748b';
+        ctx.fillText(`滯後位壘區 (T=${state.T}K 熱活化跳躍)`, padL + plotW - 6, padT + 26);
+      }
+
+      ctx.restore();
+
+      // Bottom Q labels
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 9.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      qGuides.forEach(([q, lbl]) => {
+        ctx.fillText(lbl, qToX(q), h - 18);
+      });
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 10px Inter, "Noto Sans TC", sans-serif';
+      ctx.fillText('構型座標 Q (週期性雙穩態勢能面)', padL + plotW / 2, h - 5);
+
+      ctx.save();
+      ctx.translate(12, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('V(Q) [eV]', 0, 0);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. PANEL C: KINETICS CURVES (tau vs Vg  &  Arrhenius 1000/T)
+    // =========================================================================
+    const kineticsBounds = { padL: 52, padR: 16, padT: 18, padB: 36, plotW: 100, plotH: 100 };
+
+    function drawPanelC() {
+      const canvas = document.getElementById('canvas-kinetics');
+      const { ctx, w, h } = setupHiDPICanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 52, padR = 16, padT = 18, padB = 36;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      kineticsBounds.padL = padL;
+      kineticsBounds.padR = padR;
+      kineticsBounds.padT = padT;
+      kineticsBounds.padB = padB;
+      kineticsBounds.plotW = plotW;
+      kineticsBounds.plotH = plotH;
+
+      const isVgTab = state.panelCTab === 'vg';
+      const xMin = isVgTab ? -5.0 : 1.4;  // Vg [-5, 5] or 1000/T [1.4 (714K), 10.6 (94K)]
+      const xMax = isVgTab ? 5.0 : 10.6;
+      const logMin = -10, logMax = 8;     // tau from 1e-10 s to 1e8 s
+
+      const xToPx = (val) => padL + ((val - xMin) / (xMax - xMin)) * plotW;
+      const tauToPy = (tau) => {
+        const lg = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(1e-25, tau))));
+        return padT + plotH * (1 - (lg - logMin) / (logMax - logMin));
+      };
+
+      // Grid lines
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      for (let lg = logMin; lg <= logMax; lg += 3) {
+        const y = padT + plotH * (1 - (lg - logMin) / (logMax - logMin));
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`10^${lg}`, padL - 6, y + 3);
+      }
+
+      const xTicks = isVgTab ? [-5, -2.5, 0, 2.5, 5] : [2, 4, 6, 8, 10];
+      xTicks.forEach(xt => {
+        const x = xToPx(xt);
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isVgTab ? `${xt} V` : xt.toFixed(0), x, padT + plotH + 15);
+      });
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      // Compute sweep points
+      const steps = 80;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const xv = xMin + (i / steps) * (xMax - xMin);
+        const p = isVgTab ? calculatePhysics(xv, state.T) : calculatePhysics(state.Vg, 1000 / xv);
+        pts.push({ xv, p });
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, plotW, plotH);
+      ctx.clip();
+
+      const plotSeries = (getter, color, lw, dashed) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        pts.forEach((pt, idx) => {
+          const x = xToPx(pt.xv);
+          const y = tauToPy(getter(pt.p));
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // SRHT dashed curves
+      plotSeries(p => p.tau_srh_c, 'rgba(37, 99, 235, 0.55)', 1.7, true);
+      plotSeries(p => p.tau_srh_e, 'rgba(220, 38, 38, 0.55)', 1.7, true);
+      // NMP solid curves
+      plotSeries(p => p.tau_nmp_c, '#2563eb', 2.5, false);
+      plotSeries(p => p.tau_nmp_e, '#dc2626', 2.5, false);
+
+      // Current operating vertical cursor
+      const curX = isVgTab ? xToPx(state.Vg) : xToPx(1000 / state.T);
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(curX, padT);
+      ctx.lineTo(curX, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Highlight dots on NMP curves at current operating point
+      const curP = calculatePhysics(state.Vg, state.T);
+      [
+        [curP.tau_nmp_c, '#2563eb'],
+        [curP.tau_nmp_e, '#dc2626'],
+      ].forEach(([tau, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(curX, tauToPy(tau), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      ctx.restore();
+
+      // Axis titles
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 10.5px Inter, "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isVgTab ? '閘極偏壓 Vg [V] (可點擊/拖曳掃描)' : '倒數溫度 1000 / T [K⁻¹] (阿瑞尼士圖)', padL + plotW / 2, h - 6);
+
+      ctx.save();
+      ctx.translate(13, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('時間常數 τ [s] (log)', 0, 0);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. DOM READOUTS & STOCHASTIC SIMULATION LOOP
+    // =========================================================================
+    function getTempStageInfo(T) {
+      if (T <= 150) {
+        return {
+          label: '低溫凍結',
+          short: '❄️ 低溫凍結',
+          desc: '聲子熱能極低，NMP 跨位壘躍遷完全凍結（SRHT 彈性穿隧不受聲子位壘限制）',
+          frozen: true,
+        };
+      }
+      if (T >= 500) {
+        return {
+          label: '高溫活化',
+          short: '🔥 高溫活化',
+          desc: '熱能充足，即使態間高位壘 (>0.50 eV) 通道仍可熱激發跨越',
+          frozen: false,
+        };
+      }
+      return {
+        label: '室溫低機率',
+        short: '🌡️ 室溫低機率',
+        desc: '低位壘 (≤0.50 eV) 具低機率躍遷；態間高位壘 (>0.50 eV) 通道不發生',
+        frozen: false,
+      };
+    }
+
+    function updateReadouts(phys) {
+      const tInfo = getTempStageInfo(state.T);
+
+      // Sidebar readouts
+      document.getElementById('readout-vg').textContent = `${state.Vg >= 0 ? '+' : ''}${state.Vg.toFixed(2)} V`;
+      document.getElementById('readout-temp').textContent = `${state.T} K (${tInfo.label})`;
+      document.getElementById('temp-stage-desc').textContent = tInfo.desc;
+      document.getElementById('readout-xt').textContent = `${state.xT.toFixed(2)} nm`;
+      document.getElementById('readout-et0').textContent = `${state.ET0 >= 0 ? '+' : ''}${state.ET0.toFixed(2)} eV`;
+
+      const expSigma = Math.floor(state.logSigma);
+      const mantSigma = Math.pow(10, state.logSigma - expSigma);
+      document.getElementById('readout-sigma').textContent = `${mantSigma.toFixed(1)}×10^${expSigma} cm²`;
+      document.getElementById('readout-x0').textContent = `${state.x0.toFixed(2)} nm`;
+
+      const huangRhys = Math.round(state.Erel / CONST.hbar_omega);
+      document.getElementById('readout-dq').textContent = `${state.dQ.toFixed(2)} √u·Å`;
+      document.getElementById('readout-erel').textContent = `${state.Erel.toFixed(2)} eV (S=${huangRhys})`;
+      document.getElementById('readout-r').textContent = state.R.toFixed(2);
+
+      // Coupling strength badge
+      const cBadge = document.getElementById('badge-coupling');
+      if (state.dQ < 0.45) {
+        cBadge.textContent = '弱耦合 (近 SRH)';
+        cBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-200';
+      } else if (state.dQ < 1.10) {
+        cBadge.textContent = '中等耦合';
+        cBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+      } else {
+        cBadge.textContent = '強聲子耦合';
+        cBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-800 border border-red-200';
+      }
+
+      // 4-state parameter readouts
+      document.getElementById('readout-et1p').textContent = `${state.epsT1p.toFixed(2)} eV`;
+      document.getElementById('readout-et2p').textContent = `${state.epsT2p.toFixed(2)} eV`;
+      document.getElementById('readout-e11p').textContent = `${state.eps11p.toFixed(2)} eV`;
+      document.getElementById('readout-e22p').textContent = `${state.eps22p.toFixed(2)} eV`;
+
+      // Regime badge
+      const regBadge = document.getElementById('badge-regime');
+      regBadge.textContent = phys.regime;
+      if (phys.regime === '累積區') {
+        regBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200';
+      } else if (phys.regime === '強反轉區') {
+        regBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200';
+      } else if (phys.regime === '弱反轉區') {
+        regBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      } else {
+        regBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+      }
+
+      // Sidebar live physics summary
+      const poccPct = (phys.f_occ * 100).toFixed(1) + '%';
+      document.getElementById('side-pocc').textContent = poccPct;
+      document.getElementById('val-psis').textContent = `${phys.psi_s >= 0 ? '+' : ''}${phys.psi_s.toFixed(2)} V`;
+      document.getElementById('val-fox').textContent = `${phys.F_ox >= 0 ? '+' : ''}${phys.F_ox.toFixed(2)} V/nm`;
+      document.getElementById('val-etrel').textContent = `${phys.ET_rel >= 0 ? '+' : ''}${phys.ET_rel.toFixed(2)} eV`;
+      document.getElementById('side-srh-tc').textContent = formatTime(phys.tau_srh_c);
+      document.getElementById('side-srh-te').textContent = formatTime(phys.tau_srh_e);
+      document.getElementById('side-nmp-tc').textContent = formatTime(phys.tau_nmp_c);
+      document.getElementById('side-nmp-te').textContent = formatTime(phys.tau_nmp_e);
+
+      // Panel A stats
+      document.getElementById('stat-srh-tc').textContent = formatTime(phys.tau_srh_c);
+      document.getElementById('stat-srh-te').textContent = formatTime(phys.tau_srh_e);
+      document.getElementById('stat-srh-pocc').textContent = poccPct;
+      document.getElementById('stat-nmp-tc').textContent = formatTime(phys.tau_nmp_c);
+      document.getElementById('stat-nmp-te').textContent = formatTime(phys.tau_nmp_e);
+      document.getElementById('stat-nmp-pocc').textContent = poccPct;
+      document.getElementById('stat-slowdown').textContent = formatSci(phys.slowdown);
+
+      const srhBadge = document.getElementById('badge-srh-state');
+      if (state.srhOccupied) {
+        srhBadge.textContent = '佔據態 (Occupied)';
+        srhBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-600 text-white';
+      } else {
+        srhBadge.textContent = '空態 (Empty)';
+        srhBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-500 text-white';
+      }
+
+      const nmpBadge = document.getElementById('badge-nmp-state');
+      const isNmpFrozen = state.T <= 150;
+      if (state.nmpModel === '4state') {
+        const lblMap = { '1': '態 1 (空態穩定)', '2p': "態 2' (佔據亞穩)", '2': '態 2 (佔據穩定)', '1p': "態 1' (空態亞穩)" };
+        nmpBadge.textContent = (isNmpFrozen ? `${tInfo.short} · ` : '') + (lblMap[state.nmpState] || '態 1');
+        nmpBadge.className = isNmpFrozen
+          ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-600 text-white'
+          : (state.nmpOccupied
+            ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white'
+            : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-500 text-white');
+      } else {
+        if (isNmpFrozen) {
+          nmpBadge.textContent = `${tInfo.short} (${state.nmpOccupied ? '佔據' : '空態'})`;
+          nmpBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-600 text-white';
+        } else if (state.nmpOccupied) {
+          nmpBadge.textContent = '佔據態 (Occupied)';
+          nmpBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white';
+        } else {
+          nmpBadge.textContent = '空態 (Empty)';
+          nmpBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-500 text-white';
+        }
+      }
+
+      // Panel B readouts & dynamic insight
+      document.getElementById('val-eps12').textContent = `${phys.eps12.toFixed(2)} eV`;
+      document.getElementById('val-eps21').textContent = `${phys.eps21.toFixed(2)} eV`;
+      document.getElementById('val-esw1').textContent = `${phys.E_sw1 >= 0 ? '+' : ''}${phys.E_sw1.toFixed(2)} eV`;
+      document.getElementById('val-esw2').textContent = `${phys.E_sw2 >= 0 ? '+' : ''}${phys.E_sw2.toFixed(2)} eV`;
+
+      document.getElementById('val-b12p').textContent = `${phys.b12p.eps12.toFixed(2)} eV`;
+      document.getElementById('val-b21p').textContent = `${phys.b1p2.eps21.toFixed(2)} eV`;
+      document.getElementById('val-etpp').textContent = `${phys.Et_pp >= 0 ? '+' : ''}${phys.Et_pp.toFixed(2)}`;
+      document.getElementById('val-et4').textContent = `${phys.ET_rel >= 0 ? '+' : ''}${phys.ET_rel.toFixed(2)} eV`;
+      document.getElementById('val-dq4').textContent = `${state.dQ.toFixed(2)}`;
+      document.getElementById('val-etp').textContent = `${phys.Et_p >= 0 ? '+' : ''}${phys.Et_p.toFixed(2)}`;
+      document.getElementById('val-emit-path').textContent = phys.dominantEmitPath;
+
+      const trapTypeBadge = document.getElementById('badge-trap-type');
+      trapTypeBadge.textContent = phys.isFixedTrapBehavior ? '🔒 Fixed Trap 特徵' : '⚡ Switching Trap 特徵';
+      trapTypeBadge.className = phys.isFixedTrapBehavior
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 shrink-0';
+
+      const insightEl = document.getElementById('nmp-insight');
+      if (state.nmpModel === '4state') {
+        const tempHint = state.T <= 150
+          ? '目前為 <strong>❄️ 低溫凍結 (100 K)</strong>，四態多聲子躍遷已凍結；'
+          : (state.T >= 500
+            ? '目前為 <strong>🔥 高溫活化 (600 K)</strong>，即使高位壘結構變形 (ε₁₁\', ε₂₂\') 仍具熱激發跳躍機率；'
+            : '目前為 <strong>🌡️ 室溫低機率 (300 K)</strong>，僅低位壘 (≤0.50 eV) 通道可緩慢躍遷，高位壘通道受阻；');
+        insightEl.innerHTML = `${tempHint}主導捕獲路徑 <strong>${phys.dominantCapturePath}</strong>，主導釋放路徑 <strong>${phys.dominantEmitPath}</strong>。${
+          phys.isFixedTrapBehavior
+            ? '釋放受限於純熱結構變形位壘 ε₂₂\' (2→2\')，因此在 Panel C 呈現<strong>與 Vg 無關的水平平坦 τe</strong>（Fixed Trap）。'
+            : '釋放經由 NMP 電荷轉移 2→1\'，因此在 Panel C 呈現<strong>隨 Vg 明顯變化的 τe</strong>（Switching Trap）。'
+        }`;
+      } else {
+        if (state.T <= 150) {
+          insightEl.innerHTML = `<strong>❄️ 低溫凍結 (100 K)：</strong>NMP 因需克服聲子位壘 ε₁₂ = <strong>${phys.eps12.toFixed(2)} eV</strong> 而完全凍結；反觀 SRHT 彈性穿隧不受聲子位壘限制，仍可隨偏壓響應。`;
+        } else if (state.T >= 500) {
+          insightEl.innerHTML = `<strong>🔥 高溫活化 (600 K)：</strong>即使強耦合帶來較高位壘（ε₁₂ = <strong>${phys.eps12.toFixed(2)} eV</strong>、ε₂₁ = <strong>${phys.eps21.toFixed(2)} eV</strong>），高溫熱能仍能驅動 NMP 跨越位壘完成捕獲與釋放。`;
+        } else {
+          insightEl.innerHTML = `<strong>🌡️ 室溫低機率 (300 K)：</strong>當位壘低於 0.50 eV 時（目前 ε₁₂ = <strong>${phys.eps12.toFixed(2)} eV</strong>、ε₂₁ = <strong>${phys.eps21.toFixed(2)} eV</strong>）具低機率躍遷；調高 ΔQ 或反向偏壓使位壘 >0.50 eV 時則不會發生。`;
+        }
+      }
+    }
+
+    function stepStochastic(dt, phys) {
+      if (!state.playing) return;
+
+      // SRH / SRHT visual rate (elastic tunneling, no phonon barrier; favors downhill high->low)
+      const mapSRHVisualRate = (k, deltaE) => {
+        if (k <= 1e-8) return 0;
+        const lg = Math.log10(k);
+        const tempGain = state.T <= 150 ? 0.55 : (state.T >= 500 ? 1.4 : 1.0);
+        const dirFactor = deltaE <= 0
+          ? 2.2 * (1 + Math.min(1.5, -deltaE * 1.2))
+          : 0.30 * Math.exp(-deltaE / 0.08);
+        return Math.min(12.0, 0.50 * Math.pow(10, lg * 0.16) * tempGain * dirFactor);
+      };
+
+      // NMP 3-stage barrier-aware & energy-asymmetric visual rate:
+      // - deltaE = E_final - E_initial:
+      //   * deltaE <= 0 (high-energy -> low-energy): boosted transition probability
+      //   * deltaE > 0  (low-energy -> high-energy): strongly suppressed transition probability
+      // - barrierEv (driven by ΔQ, Erel, R, and thermal barriers):
+      //   * 100 K (低溫凍結): completely frozen (rate = 0)
+      //   * 300 K (室溫低機率): low probability when barrier <= 0.55 eV; blocked when barrier > 0.55 eV
+      //   * 600 K (高溫活化): high barriers remain thermally accessible, still modulated by ΔQ/Erel
+      const mapNMPVisualRate = (k, barrierEv, deltaE) => {
+        if (state.T <= 150) {
+          return 0; // 低溫凍結
+        }
+        if (state.T < 500) {
+          // 室溫低機率 (300 K)
+          if (barrierEv > 0.55 || k < 1e-14) return 0;
+          const bFactor = Math.exp(-barrierEv / 0.15);
+          const dirFactor = deltaE <= 0
+            ? 2.4 * (1 + Math.min(1.5, -deltaE * 1.2))
+            : 0.28 * Math.exp(-deltaE / 0.085);
+          return Math.min(5.0, 1.45 * bFactor * dirFactor);
+        }
+        // 高溫活化 (600 K): high barriers can still be crossed, strongly favoring high->low
+        if (k < 1e-24) return 0;
+        const bFactor = Math.exp(-barrierEv / 0.34);
+        const dirFactor = deltaE <= 0
+          ? 2.2 * (1 + Math.min(1.5, -deltaE * 1.0))
+          : 0.38 * Math.exp(-deltaE / 0.20);
+        return Math.min(10.0, 3.2 * bFactor * dirFactor);
+      };
+
+      const dE_TF = phys.ET_rel - phys.EF_rel;
+      const srhRc = mapSRHVisualRate(phys.k_srh_c, dE_TF);
+      const srhRe = mapSRHVisualRate(phys.k_srh_e, -dE_TF);
+      if (state.srhOccupied === 0) {
+        if (srhRc > 0 && Math.random() < 1 - Math.exp(-srhRc * dt)) state.srhOccupied = 1;
+      } else {
+        if (srhRe > 0 && Math.random() < 1 - Math.exp(-srhRe * dt)) state.srhOccupied = 0;
+      }
+
+      if (state.nmpModel === '4state') {
+        // State energies on CCD: v1 = 0, v1p = epsT1p, v2 = ET_rel, v2p = ET_rel + epsT2p
+        const v1 = 0.0;
+        const v1p = state.epsT1p;
+        const v2 = phys.ET_rel;
+        const v2p = phys.ET_rel + state.epsT2p;
+
+        const transitions = {
+          '1':  [
+            { to: '2p', k: phys.k_12p, eb: phys.b12p.eps12, dE: v2p - v1 },
+            { to: '1p', k: phys.k_11p, eb: phys.b11p,       dE: v1p - v1 },
+          ],
+          '2p': [
+            { to: '2',  k: phys.k_2p2, eb: phys.b2p2,       dE: v2 - v2p },
+            { to: '1',  k: phys.k_2p1, eb: phys.b12p.eps21, dE: v1 - v2p },
+          ],
+          '2':  [
+            { to: '1p', k: phys.k_21p, eb: phys.b1p2.eps21, dE: v1p - v2 },
+            { to: '2p', k: phys.k_22p, eb: phys.b22p,       dE: v2p - v2 },
+          ],
+          '1p': [
+            { to: '1',  k: phys.k_1p1, eb: phys.b1p1,       dE: v1 - v1p },
+            { to: '2',  k: phys.k_1p2, eb: phys.b1p2.eps12, dE: v2 - v1p },
+          ],
+        };
+
+        const cur = state.nmpState;
+        const edges = transitions[cur] || transitions['1'];
+        const r0 = mapNMPVisualRate(edges[0].k, edges[0].eb, edges[0].dE);
+        const r1 = mapNMPVisualRate(edges[1].k, edges[1].eb, edges[1].dE);
+        const rTotal = r0 + r1;
+
+        if (rTotal > 0 && Math.random() < 1 - Math.exp(-rTotal * dt)) {
+          const nextState = Math.random() < (r0 / rTotal) ? edges[0].to : edges[1].to;
+          state.nmpLastHop = { from: cur, to: nextState, alpha: 1.0 };
+          state.nmpState = nextState;
+          state.phononPulse = (nextState === '2' || nextState === '1') ? 1.0 : 0.75;
+        }
+        state.nmpOccupied = (state.nmpState === '2' || state.nmpState === '2p') ? 1 : 0;
+      } else {
+        // 2-State NMP: v1 = 0, v2 = ET_rel
+        const capBarrier = phys.eps12 + Math.max(0, -phys.EF_rel * 0.35);
+        const emitBarrier = phys.eps21;
+        const nmpRc = mapNMPVisualRate(1 / phys.tau_nmp2_c, capBarrier, phys.ET_rel);
+        const nmpRe = mapNMPVisualRate(1 / phys.tau_nmp2_e, emitBarrier, -phys.ET_rel);
+        if (state.nmpOccupied === 0) {
+          if (nmpRc > 0 && Math.random() < 1 - Math.exp(-nmpRc * dt)) {
+            state.nmpOccupied = 1;
+            state.nmpState = '2';
+            state.phononPulse = 1.0;
+          }
+        } else {
+          if (nmpRe > 0 && Math.random() < 1 - Math.exp(-nmpRe * dt)) {
+            state.nmpOccupied = 0;
+            state.nmpState = '1';
+            state.phononPulse = 1.0;
+          }
+        }
+      }
+
+      // Decay phonon ripple & 4-state hop arc
+      state.phononPulse = Math.max(0, state.phononPulse - dt * 1.8);
+      if (state.nmpLastHop) {
+        state.nmpLastHop.alpha = Math.max(0, state.nmpLastHop.alpha - dt * 0.85);
+      }
+
+      // Sample RTN waveforms at ~20 Hz
+      state.rtnSampleAccum += dt;
+      if (state.rtnSampleAccum >= 0.05) {
+        state.rtnSampleAccum = 0;
+        state.rtnHistorySRH.shift();
+        state.rtnHistorySRH.push(state.srhOccupied);
+        state.rtnHistoryNMP.shift();
+        state.rtnHistoryNMP.push(state.nmpOccupied);
+      }
+    }
+
+    function renderFrame(ts) {
+      if (!state.lastFrameTime) state.lastFrameTime = ts;
+      const dt = Math.min(0.05, (ts - state.lastFrameTime) / 1000);
+      state.lastFrameTime = ts;
+      state.time += dt;
+
+      const phys = calculatePhysics(state.Vg, state.T);
+      stepStochastic(dt, phys);
+      updateReadouts(phys);
+
+      drawPanelA(phys);
+      drawRTN('canvas-rtn-srh', state.rtnHistorySRH, '#2563eb');
+      drawRTN('canvas-rtn-nmp', state.rtnHistoryNMP, '#dc2626');
+
+      if (state.nmpModel === '4state') {
+        drawPanelB4State(phys);
+      } else {
+        drawPanelB2State(phys);
+      }
+      drawPanelC();
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    function applyNMPModelUI() {
+      const is4 = state.nmpModel === '4state';
+      document.getElementById('four-state-controls').style.display = is4 ? 'block' : 'none';
+      document.getElementById('panel-b-2state').classList.toggle('hidden', is4);
+      document.getElementById('panel-b-4state').classList.toggle('hidden', !is4);
+
+      const r2 = document.getElementById('readouts-2state');
+      const r4 = document.getElementById('readouts-4state');
+      r2.classList.toggle('hidden', is4);
+      r2.classList.toggle('grid', !is4);
+      r4.classList.toggle('hidden', !is4);
+      r4.classList.toggle('grid', is4);
+
+      document.getElementById('badge-trap-type').classList.toggle('hidden', !is4);
+      document.getElementById('panel-b-title').innerHTML = is4
+        ? 'Four-State NMP 雙穩態構型座標圖 (Double-Well CCD)'
+        : 'NMP 構型座標圖 (CCD) 與線形函數 <span class="math-var">f</span><sub>LSF</sub>(<span class="math-var">E</span>)';
+      document.getElementById('panel-b-subtitle').innerHTML = is4
+        ? '呈現穩態 (1, 2) 與亞穩態 (1\', 2\') 之雙井勢能面，動態追蹤非對稱捕獲 (1→2\'→2) 與釋放路徑'
+        : '共享垂直能量軸 <span class="math-var">E</span> − <span class="math-var">E</span><sub>c</sub>(0)，直觀呈現拋物線勢能面交點位壘與切換能階 <span class="math-var">E</span><sub>sw1</sub> / <span class="math-var">E</span><sub>sw2</sub>';
+
+      document.querySelectorAll('.nmp-model-btn').forEach(btn => {
+        const active = btn.dataset.nmp === state.nmpModel;
+        btn.className = active
+          ? 'nmp-model-btn py-1 rounded-md text-[10px] font-semibold bg-white text-red-700 shadow-sm transition cursor-pointer'
+          : 'nmp-model-btn py-1 rounded-md text-[10px] font-semibold text-red-900/70 hover:text-red-900 transition cursor-pointer';
+      });
+    }
+
+    function applyTempUI() {
+      const activeStyles = {
+        100: 'bg-cyan-600 text-white border-cyan-600 shadow-sm',
+        300: 'bg-blue-600 text-white border-blue-600 shadow-sm',
+        600: 'bg-orange-600 text-white border-orange-600 shadow-sm',
+      };
+      document.querySelectorAll('.preset-temp').forEach(btn => {
+        const tVal = parseInt(btn.dataset.temp, 10);
+        const active = state.T === tVal;
+        const layoutCls = 'preset-temp py-1.5 px-1 rounded-lg text-[10px] font-semibold border transition cursor-pointer flex flex-col items-center leading-tight';
+        btn.className = active
+          ? `${layoutCls} ${activeStyles[tVal]}`
+          : `${layoutCls} bg-white text-slate-700 border-slate-200 hover:bg-slate-50`;
+      });
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & INTERACTIVE CONTROLS
+    // =========================================================================
+    function bindControls() {
+      const bindSlider = (id, key, onChange) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => {
+          state[key] = parseFloat(el.value);
+          if (onChange) onChange(state[key]);
+        });
+      };
+
+      bindSlider('slider-vg', 'Vg');
+      bindSlider('slider-xt', 'xT');
+      bindSlider('slider-et0', 'ET0');
+      bindSlider('slider-sigma', 'logSigma');
+      bindSlider('slider-x0', 'x0');
+      bindSlider('slider-r', 'R');
+      bindSlider('slider-et1p', 'epsT1p');
+      bindSlider('slider-et2p', 'epsT2p');
+      bindSlider('slider-e11p', 'eps11p');
+      bindSlider('slider-e22p', 'eps22p');
+
+      // Bidirectional coupling between Delta Q and E_rel (E_rel = c1_ref * dQ^2)
+      bindSlider('slider-dq', 'dQ', (val) => {
+        state.Erel = Math.max(0.02, Math.min(2.50, CONST.c1_ref * val * val));
+        document.getElementById('slider-erel').value = state.Erel.toFixed(2);
+      });
+      bindSlider('slider-erel', 'Erel', (val) => {
+        state.dQ = Math.max(0.15, Math.min(1.58, Math.sqrt(val / CONST.c1_ref)));
+        document.getElementById('slider-dq').value = state.dQ.toFixed(2);
+      });
+
+      // Vg Presets
+      document.querySelectorAll('.preset-vg').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.Vg = parseFloat(btn.dataset.vg);
+          document.getElementById('slider-vg').value = state.Vg;
+        });
+      });
+
+      // Temperature Presets (3-Stage: 100 K Frozen / 300 K Room Low-Prob / 600 K High-Temp)
+      document.querySelectorAll('.preset-temp').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.T = parseInt(btn.dataset.temp, 10);
+          applyTempUI();
+        });
+      });
+
+      // 2-State vs 4-State toggle
+      document.querySelectorAll('.nmp-model-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.nmpModel = btn.dataset.nmp;
+          state.nmpLastHop = null;
+          applyNMPModelUI();
+        });
+      });
+
+      // Switching vs Fixed Trap Presets (4-State NMP)
+      document.querySelectorAll('.preset-trap').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.trap === 'switching') {
+            state.epsT1p = 0.25;
+            state.epsT2p = 0.30;
+            state.eps11p = 0.65;
+            state.eps22p = 1.15;
+          } else {
+            // Fixed Trap: emission rate-limited by bias-independent 2 -> 2' thermal barrier
+            state.epsT1p = 0.65;
+            state.epsT2p = 0.20;
+            state.eps11p = 1.10;
+            state.eps22p = 0.55;
+          }
+          document.getElementById('slider-et1p').value = state.epsT1p;
+          document.getElementById('slider-et2p').value = state.epsT2p;
+          document.getElementById('slider-e11p').value = state.eps11p;
+          document.getElementById('slider-e22p').value = state.eps22p;
+        });
+      });
+
+      // Panel A mode switcher
+      document.querySelectorAll('.panel-a-mode').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.panelAMode = btn.dataset.mode;
+          document.querySelectorAll('.panel-a-mode').forEach(b => {
+            const active = b.dataset.mode === state.panelAMode;
+            b.className = active
+              ? 'panel-a-mode px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-sm transition cursor-pointer'
+              : 'panel-a-mode px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          });
+        });
+      });
+
+      // Panel C tab switcher
+      document.querySelectorAll('.panel-c-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.panelCTab = btn.dataset.tab;
+          document.querySelectorAll('.panel-c-tab').forEach(b => {
+            const active = b.dataset.tab === state.panelCTab;
+            b.className = active
+              ? 'panel-c-tab px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-emerald-700 shadow-sm transition cursor-pointer'
+              : 'panel-c-tab px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          });
+          document.getElementById('panel-c-subtitle').innerHTML = state.panelCTab === 'vg'
+            ? '點擊或拖曳圖表可直接掃描閘極偏壓 <span class="math-var">V</span><sub>g</sub>；虛線為 SRHT，實線為 NMP'
+            : '阿瑞尼士圖 (Arrhenius Plot)：點擊可切換三階溫度 (100 / 300 / 600 K)，比較熱活化斜率';
+        });
+      });
+
+      // Play / Pause toggle
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        state.playing = !state.playing;
+        document.getElementById('play-icon').textContent = state.playing ? '⏸' : '▶';
+        document.getElementById('play-text').textContent = state.playing ? '暫停隨機模擬' : '繼續隨機模擬';
+      });
+
+      // Reset to defaults
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        Object.assign(state, DEFAULTS);
+        state.srhOccupied = 0;
+        state.nmpOccupied = 0;
+        state.nmpState = '1';
+        state.nmpLastHop = null;
+        document.getElementById('slider-vg').value = state.Vg;
+        document.getElementById('slider-xt').value = state.xT;
+        document.getElementById('slider-et0').value = state.ET0;
+        document.getElementById('slider-sigma').value = state.logSigma;
+        document.getElementById('slider-x0').value = state.x0;
+        document.getElementById('slider-dq').value = state.dQ;
+        document.getElementById('slider-erel').value = state.Erel;
+        document.getElementById('slider-r').value = state.R;
+        document.getElementById('slider-et1p').value = state.epsT1p;
+        document.getElementById('slider-et2p').value = state.epsT2p;
+        document.getElementById('slider-e11p').value = state.eps11p;
+        document.getElementById('slider-e22p').value = state.eps22p;
+        applyNMPModelUI();
+        applyTempUI();
+      });
+
+      // Interactive drag/click scrubbing on Panel C Kinetics Canvas
+      const kCanvas = document.getElementById('canvas-kinetics');
+      let draggingK = false;
+      const tempStops = [100, 300, 600];
+      const handleKPointer = (clientX) => {
+        const rect = kCanvas.getBoundingClientRect();
+        const relX = clientX - rect.left;
+        const u = Math.max(0, Math.min(1, (relX - kineticsBounds.padL) / Math.max(1, kineticsBounds.plotW)));
+        if (state.panelCTab === 'vg') {
+          state.Vg = Math.round((-5.0 + u * 10.0) * 20) / 20;
+          document.getElementById('slider-vg').value = state.Vg;
+        } else {
+          // Snap Arrhenius click/drag to the nearest of the 3 temperature stages
+          const invT = 1.4 + u * (10.6 - 1.4);
+          const rawT = 1000 / invT;
+          let best = tempStops[0], bestDist = Infinity;
+          tempStops.forEach(t => {
+            const d = Math.abs(t - rawT);
+            if (d < bestDist) { bestDist = d; best = t; }
+          });
+          state.T = best;
+          applyTempUI();
+        }
+      };
+
+      kCanvas.addEventListener('mousedown', (e) => { draggingK = true; handleKPointer(e.clientX); });
+      window.addEventListener('mousemove', (e) => { if (draggingK) handleKPointer(e.clientX); });
+      window.addEventListener('mouseup', () => { draggingK = false; });
+      kCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length) { draggingK = true; handleKPointer(e.touches[0].clientX); }
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (draggingK && e.touches.length) handleKPointer(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('touchend', () => { draggingK = false; });
+    }
+
+    window.addEventListener('load', () => {
+      bindControls();
+      applyNMPModelUI();
+      applyTempUI();
+      requestAnimationFrame(renderFrame);
+    });
+  </script>
+</body>
+</html>
